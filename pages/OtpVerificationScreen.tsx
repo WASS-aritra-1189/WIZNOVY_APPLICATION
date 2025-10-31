@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
-  TextInput,
+  
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import Button from '../components/Button';
@@ -79,8 +79,9 @@ const OtpVerificationScreen: React.FC<OtpVerificationScreenProps> = ({
         setErrorMessage(result.message);
         setShowErrorPopup(true);
       }
-    } catch (error) {
-      setErrorMessage('Something went wrong. Please try again.');
+    } catch (error: any) {
+      console.error('OTP verification failed:', error);
+      setErrorMessage(error?.message || 'Something went wrong. Please try again.');
       setShowErrorPopup(true);
     } finally {
       setLoading(false);
@@ -99,8 +100,9 @@ const OtpVerificationScreen: React.FC<OtpVerificationScreenProps> = ({
         setErrorMessage(result.message);
         setShowErrorPopup(true);
       }
-    } catch (error) {
-      setErrorMessage('Failed to resend OTP. Please try again.');
+    } catch (error: any) {
+      console.error('Failed to resend OTP:', error);
+      setErrorMessage(error?.message || 'Failed to resend OTP. Please try again.');
       setShowErrorPopup(true);
     } finally {
       setResendLoading(false);
@@ -135,11 +137,7 @@ const OtpVerificationScreen: React.FC<OtpVerificationScreenProps> = ({
             </Text>
             
             <View style={styles.timerContainer}>
-              {!canResend ? (
-                <Text style={styles.timerText}>
-                  Resend OTP in {timer} seconds
-                </Text>
-              ) : (
+              {canResend ? (
                 <TouchableOpacity 
                   onPress={handleResendOtp}
                   disabled={resendLoading}
@@ -149,6 +147,10 @@ const OtpVerificationScreen: React.FC<OtpVerificationScreenProps> = ({
                     {resendLoading ? 'Sending...' : 'Resend OTP'}
                   </Text>
                 </TouchableOpacity>
+              ) : (
+                <Text style={styles.timerText}>
+                  Resend OTP in {timer} seconds
+                </Text>
               )}
             </View>
 

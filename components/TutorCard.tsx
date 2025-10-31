@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import {Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 
 interface TutorCardProps {
-  image: string | any;
+  image: string;
   title: string;
   expertCount: string;
   onPress?: () => void;
@@ -14,11 +14,22 @@ const TutorCard: React.FC<TutorCardProps> = ({
   expertCount,
   onPress,
 }) => {
+  // Handle image source - if it's a string and not empty, use URI, otherwise use as local asset
+  const getImageSource = () => {
+    if (typeof image === 'string' && image.trim() !== '') {
+      return { uri: image };
+    } else if (typeof image === 'number') {
+      return image; // Local asset
+    } else {
+      return require('../assets/subjects.png'); // Default fallback
+    }
+  };
+
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
-      <Image source={typeof image === 'string' ? { uri: image } : image} style={styles.image} resizeMode="cover" />
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.expertText}>({expertCount} expert)</Text>
+      <Image source={getImageSource()} style={styles.image} resizeMode="cover" />
+      <Text style={styles.title}>{title || 'Unknown'}</Text>
+      <Text style={styles.expertText}>({expertCount || '0'} expert)</Text>
     </TouchableOpacity>
   );
 };

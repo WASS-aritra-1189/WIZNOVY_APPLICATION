@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import MenuPage from '../../pages/MenuPage';
 import { RootState } from '../../store/store';
@@ -27,6 +28,7 @@ const Navbar: React.FC<NavbarProps> = ({ userGender = 'Male', userName = 'User',
   const [menuVisible, setMenuVisible] = useState(false);
   const menuSlideAnim = useState(new Animated.Value(-320))[0];
   const { profile, loading } = useSelector((state: RootState) => state.user);
+  const insets = useSafeAreaInsets();
 
   const getGreeting = () => {
     if (loading) return 'Hello User';
@@ -69,7 +71,7 @@ const Navbar: React.FC<NavbarProps> = ({ userGender = 'Male', userName = 'User',
   };
 
   return (
-    <View style={styles.navbar}>
+    <View style={[styles.navbar, { paddingTop: insets.top + 10 }]}>
       <View style={styles.leftSection}>
         <TouchableOpacity 
           style={styles.menuButton}
@@ -91,7 +93,7 @@ const Navbar: React.FC<NavbarProps> = ({ userGender = 'Male', userName = 'User',
       
       <TouchableOpacity 
         style={styles.notificationButton}
-        onPress={() => navigation?.navigate('Notifications')}
+        onPress={() => navigation.navigate('Notification')}
       >
         <Image 
           source={require('../../assets/notify.png')} 
@@ -116,9 +118,6 @@ const Navbar: React.FC<NavbarProps> = ({ userGender = 'Male', userName = 'User',
           <Animated.View style={[styles.menuContainer, { transform: [{ translateX: menuSlideAnim }] }]}>
             <MenuPage 
               navigation={navigation as any} 
-              userName={profile?.userDetail?.name?.trim() || userName} 
-              userEmail={profile?.email?.trim() || 'user@example.com'} 
-              profileImage={profile?.userDetail?.profile} 
               onClose={closeMenu}
               state={{} as any}
               descriptors={{} as any}
@@ -136,7 +135,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: '#16423C',
   },
@@ -157,6 +155,7 @@ const styles = StyleSheet.create({
   },
   greetingContainer: {
     marginLeft: 15,
+    marginTop: 8,
   },
   greeting: {
     fontSize: 16,

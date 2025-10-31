@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#C4DAD2',
     width: '100%',
-    height: 70,
+    height: 80,
     borderWidth: 1,
     borderColor: '#16423C',
     borderRadius: 12,

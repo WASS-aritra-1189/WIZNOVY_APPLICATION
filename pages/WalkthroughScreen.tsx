@@ -7,9 +7,7 @@ import {
   StatusBar,
   FlatList,
   Dimensions,
-  SafeAreaView,
   ViewToken,
-  ImageSourcePropType,
 } from 'react-native';
 import Button from '../components/Button';
 import SkipButton from '../components/SkipButton';
@@ -39,6 +37,46 @@ interface WalkthroughScreenProps {
   onComplete?: () => void;
   onSkip?: () => void;
 }
+
+interface FooterProps {
+  slides: SlideItem[];
+  currentSlide: number;
+  handleSkip: () => void;
+  goToNextSlide: () => void;
+}
+
+const Footer: React.FC<FooterProps> = ({ slides, currentSlide, handleSkip, goToNextSlide }) => {
+  return (
+    <View style={styles.footer}>
+      {/* Pagination */}
+      <View style={styles.pagination}>
+        {slides.map((slide, index) => (
+          <View
+            key={slide.id}
+            style={[
+              styles.paginationDot,
+              currentSlide === index && styles.paginationDotActive,
+            ]}
+          />
+        ))}
+      </View>
+
+      {/* Bottom Section */}
+      <View style={styles.bottomSection}>
+        <SkipButton
+          title="SKIP"
+          onPress={handleSkip}
+        />
+        
+        <Button
+          title={currentSlide === slides.length - 1 ? 'GET STARTED' : 'NEXT'}
+          onPress={goToNextSlide}
+          variant="primary"
+        />
+      </View>
+    </View>
+  );
+};
 
 const WalkthroughScreen: React.FC<WalkthroughScreenProps> = ({ 
   onComplete, 
@@ -156,42 +194,11 @@ const WalkthroughScreen: React.FC<WalkthroughScreenProps> = ({
     itemVisiblePercentThreshold: 50,
   }).current;
 
-  const Footer: React.FC = () => {
-    return (
-      <View style={styles.footer}>
-        {/* Pagination */}
-        <View style={styles.pagination}>
-          {slides.map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.paginationDot,
-                currentSlide === index && styles.paginationDotActive,
-              ]}
-            />
-          ))}
-        </View>
 
-        {/* Bottom Section */}
-        <View style={styles.bottomSection}>
-          <SkipButton
-            title="SKIP"
-            onPress={handleSkip}
-          />
-          
-          <Button
-            title={currentSlide === slides.length - 1 ? 'GET STARTED' : 'NEXT'}
-            onPress={goToNextSlide}
-            variant="primary"
-          />
-        </View>
-      </View>
-    );
-  };
 
   return (
     <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       
 
@@ -221,8 +228,13 @@ const WalkthroughScreen: React.FC<WalkthroughScreenProps> = ({
         />
       )}
 
-      <Footer />
-      </SafeAreaView>
+      <Footer 
+        slides={slides}
+        currentSlide={currentSlide}
+        handleSkip={handleSkip}
+        goToNextSlide={goToNextSlide}
+      />
+      </View>
     </SafeAreaWrapper>
   );
 };

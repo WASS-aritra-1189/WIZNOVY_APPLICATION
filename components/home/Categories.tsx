@@ -26,20 +26,7 @@ const Categories: React.FC<CategoriesProps> = ({ navigation }) => {
           style={styles.categoryItem}
           activeOpacity={0.7}
           onPress={() => {
-            navigation?.navigate('CategorySubjects', {
-              categoryMainImage: 'https://via.placeholder.com/150',
-              tutors: [
-                { id: '1', image: require('../../assets/englih.png'), title: 'English Expert', expertCount: '29k' },
-                { id: '2', image: require('../../assets/panih.png'), title: 'Spanish Tutor', expertCount: '15k' },
-                { id: '3', image: require('../../assets/canada.png'), title: 'French Teacher', expertCount: '22k' },
-                { id: '4', image: require('../../assets/englih.png'), title: 'Literature Prof', expertCount: '18k' },
-                { id: '5', image: require('../../assets/panih.png'), title: 'Grammar Expert', expertCount: '31k' },
-                { id: '6', image: require('../../assets/canada.png'), title: 'Writing Tutor', expertCount: '25k' },
-                { id: '7', image: require('../../assets/englih.png'), title: 'Reading Teacher', expertCount: '20k' },
-                { id: '8', image: require('../../assets/panih.png'), title: 'Vocabulary Prof', expertCount: '12k' },
-                { id: '9', image: require('../../assets/canada.png'), title: 'Communication', expertCount: '8k' },
-              ]
-            });
+            navigation?.navigate('CategorySubjects');
           }}
         >
           <View style={styles.categoryIconContainer}>
@@ -63,7 +50,11 @@ const Categories: React.FC<CategoriesProps> = ({ navigation }) => {
           <Text style={styles.categoryText}>Daily Task</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.categoryItem} activeOpacity={0.7}>
+        <TouchableOpacity 
+          style={styles.categoryItem} 
+          activeOpacity={0.7}
+          onPress={() => navigation?.navigate('Help')}
+        >
           <View style={styles.categoryIconContainer}>
             <Image 
               source={require('../../assets/help.png')} 

@@ -3,25 +3,23 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   Image,
   ScrollView,
-  FlatList,
   Dimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import Footer from '../components/Footer';
 import SubjectTutorCard, { SubjectTutor } from '../components/SubjectTutorCard';
 
 const { width: screenWidth } = Dimensions.get('window');
 
 const BANNER_IMAGES = [
-  require('../assets/categorymain.png'),
-  require('../assets/categorymain.png'),
-  require('../assets/categorymain.png'),
+  { id: 'banner-1', image: require('../assets/categorymain.png') },
+  { id: 'banner-2', image: require('../assets/categorymain.png') },
+  { id: 'banner-3', image: require('../assets/categorymain.png') },
 ];
 
 interface SubjectTeachersPageProps {
@@ -101,6 +99,7 @@ const SubjectTeachersPage: React.FC<SubjectTeachersPageProps> = ({
 }) => {
   const subjectTitle = route?.params?.subjectTitle || 'Subject';
   const tutors = route?.params?.tutors || MOCK_TUTORS;
+  const insets = useSafeAreaInsets();
   
   const scrollViewRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -162,10 +161,10 @@ const SubjectTeachersPage: React.FC<SubjectTeachersPageProps> = ({
           setCurrentIndex(newIndex);
         }}
       >
-        {BANNER_IMAGES.map((image, index) => (
+        {BANNER_IMAGES.map((banner, index) => (
           <Image 
-            key={index}
-            source={image} 
+            key={banner.id}
+            source={banner.image} 
             style={[styles.categoryImage, { width: imageWidth }]}
             resizeMode="cover"
           />
@@ -174,9 +173,9 @@ const SubjectTeachersPage: React.FC<SubjectTeachersPageProps> = ({
       
       <View style={styles.paginationOverlay}>
         <View style={styles.paginationContainer}>
-          {BANNER_IMAGES.map((_, index) => (
+          {BANNER_IMAGES.map((banner, index) => (
             <View
-              key={index}
+              key={`dot-${banner.id}`}
               style={[
                 styles.paginationDot,
                 currentIndex === index && styles.paginationDotActive
@@ -191,12 +190,11 @@ const SubjectTeachersPage: React.FC<SubjectTeachersPageProps> = ({
 
 
   return (
-    <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
-        <StatusBar style="light" />
-        
-        {/* Header */}
-        <View style={styles.header}>
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
+      
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
           <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
             <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
             <Text style={styles.headerText}>{subjectTitle} Teachers</Text>
@@ -236,8 +234,7 @@ const SubjectTeachersPage: React.FC<SubjectTeachersPageProps> = ({
           onProfilePress={handleProfilePress}
           onSearchPress={handleSearchPress}
         />
-      </SafeAreaView>
-    </SafeAreaWrapper>
+    </View>
   );
 };
 
@@ -251,7 +248,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',

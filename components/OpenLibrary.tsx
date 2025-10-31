@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, Dimensions, SafeAreaView, StatusBar, TouchableOpacity, FlatList, TextInput } from 'react-native';
+import { View, Text, StyleSheet, Image, ScrollView, Dimensions, StatusBar, TouchableOpacity, FlatList, TextInput } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import BookCard from './BookCard';
 
@@ -13,6 +14,7 @@ const OpenLibrary: React.FC<OpenLibraryProps> = ({ navigation }) => {
   const imageScrollRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [searchText, setSearchText] = useState('');
+  const insets = useSafeAreaInsets();
   
   const images = [
     require('../assets/openlibrary.png'),
@@ -104,11 +106,11 @@ const OpenLibrary: React.FC<OpenLibraryProps> = ({ navigation }) => {
   });
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#16423C" />
       
       {/* Header with back button and search */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
           <Text style={styles.backText}>Open Library</Text>
@@ -174,6 +176,7 @@ const OpenLibrary: React.FC<OpenLibraryProps> = ({ navigation }) => {
               title={item.title}
               author={item.author}
               description={item.description}
+              onPress={() => navigation?.navigate('BookDetail', { book: item })}
             />
           )}
           contentContainerStyle={styles.gridContent}
@@ -181,7 +184,7 @@ const OpenLibrary: React.FC<OpenLibraryProps> = ({ navigation }) => {
           scrollEnabled={false}
         />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -192,7 +195,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 20,
     backgroundColor: '#16423C',
     borderRadius: 18,

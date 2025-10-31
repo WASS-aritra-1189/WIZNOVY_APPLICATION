@@ -3,12 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
+import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import CourseCard from '../components/CourseCard';
 import VideoCard from '../components/VideoCard';
 
@@ -77,7 +77,8 @@ const VideoDetailsPage: React.FC<VideoDetailsPageProps> = ({ navigation, route }
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaWrapper>
+      <View style={styles.container}>
       <StatusBar style="dark" />
       
       {/* Header */}
@@ -117,7 +118,8 @@ const VideoDetailsPage: React.FC<VideoDetailsPageProps> = ({ navigation, route }
           />
         ))}
       </ScrollView>
-    </SafeAreaView>
+      </View>
+    </SafeAreaWrapper>
   );
 };
 

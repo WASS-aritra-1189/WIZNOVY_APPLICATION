@@ -3,27 +3,28 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import ScheduleCard from '../components/schedule/ScheduleCard';
 import Calendar from '../components/global/calender';
 import ErrorClass from '../components/ErrorClass';
 
 interface MyScheduledProps {
+  navigation?: any;
   onBack?: () => void;
 }
 
-const MyScheduled: React.FC<MyScheduledProps> = ({ onBack }) => {
+const MyScheduled: React.FC<MyScheduledProps> = ({ navigation, onBack }) => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showError, setShowError] = useState(false);
   const [errorStatus, setErrorStatus] = useState<'starts_soon' | 'ended'>('starts_soon');
   const [selectedSchedule, setSelectedSchedule] = useState<any>(null);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
+  const insets = useSafeAreaInsets();
 
   // Static image for all schedule cards
   const staticScheduleImage = require('../assets/chedule.png');
@@ -184,13 +185,12 @@ const MyScheduled: React.FC<MyScheduledProps> = ({ onBack }) => {
   }
 
   return (
-    <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
-        <StatusBar style="light" />
-        
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
+      
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+          <TouchableOpacity onPress={onBack || (() => navigation?.goBack())} style={styles.backButton}>
             <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
             <Text style={styles.backText}>My Scheduled</Text>
           </TouchableOpacity>
@@ -238,8 +238,7 @@ const MyScheduled: React.FC<MyScheduledProps> = ({ onBack }) => {
 
           </View>
         </ScrollView>
-      </SafeAreaView>
-    </SafeAreaWrapper>
+    </View>
   );
 };
 
@@ -253,7 +252,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: '#16423C',
     borderRadius: 18,

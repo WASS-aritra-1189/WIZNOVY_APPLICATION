@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,22 +8,43 @@ import {
   Image,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { DrawerContentScrollView, DrawerContentComponentProps } from '@react-navigation/drawer';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DrawerContentComponentProps } from '@react-navigation/drawer';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '../store/store';
+import { fetchUserProfile } from '../store/userSlice';
 
 interface MenuPageProps extends DrawerContentComponentProps {
-  userName?: string;
-  userEmail?: string;
-  profileImage?: string;
   onClose?: () => void;
 }
 
-const MenuPage: React.FC<MenuPageProps> = ({ userName = 'User', userEmail = 'user@example.com', profileImage, navigation, onClose, ...props }) => {
+const MenuPage: React.FC<MenuPageProps> = ({ navigation, onClose, ...props }) => {
+  const dispatch = useDispatch<AppDispatch>();
+  const { profile, loading } = useSelector((state: RootState) => state.user);
+  
+  useEffect(() => {
+    if (!profile) {
+      dispatch(fetchUserProfile());
+    }
+  }, [dispatch, profile]);
+  
+  // Debug logging
+  console.log('MenuPage - Profile data:', profile);
+  console.log('MenuPage - Loading:', loading);
+  
+  const userName = profile?.userDetail?.name || 'User';
+  const userEmail = profile?.email || 'user@example.com';
+  const profileImage = profile?.userDetail?.profile;
+  
+  console.log('MenuPage - Extracted data:', { userName, userEmail, profileImage });
+  const insets = useSafeAreaInsets();
+  
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
       
       {/* Header with Close Button */}
-      <View style={styles.headerSection}>
+      <View style={[styles.headerSection, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={onClose || (() => navigation?.closeDrawer?.())} style={styles.closeButton}>
           <Text style={styles.closeText}>×</Text>
         </TouchableOpacity>
@@ -33,6 +54,9 @@ const MenuPage: React.FC<MenuPageProps> = ({ userName = 'User', userEmail = 'use
       <TouchableOpacity style={styles.userInfoBox} onPress={() => {
         onClose?.();
         navigation?.navigate?.('MainTabs', { screen: 'Profile' });
+      }} onLongPress={() => {
+        console.log('Long press detected - refreshing profile');
+        dispatch(fetchUserProfile());
       }}>
         <View style={styles.profileIcon}>
           <Image 
@@ -42,9 +66,9 @@ const MenuPage: React.FC<MenuPageProps> = ({ userName = 'User', userEmail = 'use
           />
         </View>
         <View style={styles.userTextContainer}>
-          <Text style={styles.userName}>Hello Mr. {userName}</Text>
+          <Text style={styles.userName}>Hello {userName}</Text>
           <Text style={styles.userEmail}>{userEmail}</Text>
-          <Text style={styles.personalDetailsText}>Personal Details</Text>
+          <Text style={styles.personalDetailsText}>{loading ? 'Loading...' : 'Personal Details'}</Text>
         </View>
         <Text style={styles.arrow}>›</Text>
       </TouchableOpacity>
@@ -187,7 +211,6 @@ const styles = StyleSheet.create({
   headerSection: {
     backgroundColor: '#C4DAD2',
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 15,
     alignItems: 'flex-end',
     borderTopRightRadius: 20,

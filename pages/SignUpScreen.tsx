@@ -3,17 +3,16 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  Image,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Image } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import Button from '../components/Button';
 import GoogleLoginTermsPopup from '../components/GoogleLoginTermsPopup';
 import TermsConditionsPopup from '../components/TermsConditionsPopup';
@@ -22,7 +21,7 @@ import SuccessPopup from '../components/SuccessPopup';
 import ErrorPopup from '../components/ErrorPopup';
 import OtpVerificationScreen from './OtpVerificationScreen';
 import { registerUser } from '../services/authService';
-import { storeToken } from '../services/storage';
+
 
 const validateEmail = (email: string) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,27 +33,12 @@ const validatePassword = (password: string) => {
 };
 
 const validatePhone = (phone: string) => {
-  const phoneRegex = /^[0-9]{10,}$/;
-  return phoneRegex.test(phone.replace(/[^0-9]/g, ''));
+  const phoneRegex = /^\d{10,}$/;
+  return phoneRegex.test(phone.replaceAll(/\D/g, ''));
 };
 
-interface SignUpScreenProps {
-  onBack?: () => void;
-  onSignUp?: (name: string, phone: string, email: string, address: string) => void;
-  onGoogleSignUp?: () => void;
-  onAppleSignUp?: () => void;
-  onSignIn?: () => void;
-  onNavigateToOnboarding?: () => void;
-}
-
-const SignUpScreen: React.FC<SignUpScreenProps> = ({
-  onBack,
-  onSignUp,
-  onGoogleSignUp,
-  onAppleSignUp,
-  onSignIn,
-  onNavigateToOnboarding,
-}) => {
+const SignUpScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -73,41 +57,37 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [showOtpVerification, setShowOtpVerification] = useState(false);
 
-  const handleSignUp = async () => {
+  const validateForm = () => {
     const newErrors: {name?: string; phone?: string; email?: string; password?: string; confirmPassword?: string; terms?: string} = {};
     
-    if (!name.trim()) {
-      newErrors.name = 'Name is required';
-    }
-    
+    if (!name.trim()) newErrors.name = 'Name is required';
     if (!phone.trim()) {
       newErrors.phone = 'Phone number is required';
     } else if (!validatePhone(phone)) {
       newErrors.phone = 'Please enter a valid phone number';
     }
-    
     if (!email.trim()) {
       newErrors.email = 'Email is required';
     } else if (!validateEmail(email)) {
       newErrors.email = 'Please enter a valid email';
     }
-    
     if (!password.trim()) {
       newErrors.password = 'Password is required';
     } else if (!validatePassword(password)) {
       newErrors.password = 'Password must be at least 6 characters';
     }
-    
     if (!confirmPassword.trim()) {
       newErrors.confirmPassword = 'Confirm password is required';
     } else if (password !== confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
+    if (!acceptTerms) newErrors.terms = 'Please accept terms and conditions';
     
-    if (!acceptTerms) {
-      newErrors.terms = 'Please accept terms and conditions';
-    }
-    
+    return newErrors;
+  };
+
+  const handleSignUp = async () => {
+    const newErrors = validateForm();
     setErrors(newErrors);
     
     if (Object.keys(newErrors).length === 0) {
@@ -127,6 +107,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
           setShowErrorPopup(true);
         }
       } catch (error) {
+        console.error('Sign up error:', error);
         setErrorMessage('Something went wrong. Please try again.');
         setShowErrorPopup(true);
       } finally {
@@ -141,7 +122,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
   const handleGoogleTermsContinue = () => {
     setShowGoogleTermsPopup(false);
-    onGoogleSignUp?.();
+    // Handle Google sign up logic here
   };
 
   const handleAppleSignUp = () => {
@@ -150,7 +131,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
   const handleAppleTermsContinue = () => {
     setShowAppleTermsPopup(false);
-    onAppleSignUp?.();
+    // Handle Apple sign up logic here
   };
 
   const handleTermsAccept = () => {
@@ -177,12 +158,12 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
 
   return (
     <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <StatusBar style="dark" />
       
       {/* Header with back button */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#000" />
           <Text style={styles.backText}>Sign up</Text>
         </TouchableOpacity>
@@ -242,7 +223,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
                 placeholderTextColor="#999"
                 value={phone}
                 onChangeText={(text) => {
-                  const numericText = text.replace(/[^0-9]/g, '');
+                  const numericText = text.replaceAll(/\D/g, '');
                   if (numericText.length <= 10) {
                     setPhone(numericText);
                     if (errors.phone) {
@@ -404,7 +385,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
         {/* Sign In Link */}
         <View style={styles.signInContainer}>
           <Text style={styles.signInText}>Already have an account? </Text>
-          <TouchableOpacity onPress={onSignIn}>
+          <TouchableOpacity onPress={() => navigation.navigate('SignIn')}>
             <Text style={styles.signInLink}>Sign in now</Text>
           </TouchableOpacity>
         </View>
@@ -435,7 +416,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
         message="Registration successful!"
         onClose={() => {
           setShowSuccessPopup(false);
-          onNavigateToOnboarding?.();
+          navigation.navigate('Onboarding');
         }}
       />
       
@@ -444,7 +425,7 @@ const SignUpScreen: React.FC<SignUpScreenProps> = ({
         message={errorMessage}
         onClose={() => setShowErrorPopup(false)}
       />
-      </SafeAreaView>
+      </View>
     </SafeAreaWrapper>
   );
 };

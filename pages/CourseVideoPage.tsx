@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import VideoPlayerCard from '../components/VideoPlayerCard';
@@ -23,6 +23,7 @@ interface CourseVideoPageProps {
 const CourseVideoPage: React.FC<CourseVideoPageProps> = ({ navigation, route }) => {
   const { video } = route.params;
   const [activeTab, setActiveTab] = useState<'notes' | 'discussion'>('notes');
+  const insets = useSafeAreaInsets();
 
   const handleGoBack = () => {
     navigation.goBack();
@@ -33,16 +34,18 @@ const CourseVideoPage: React.FC<CourseVideoPageProps> = ({ navigation, route }) 
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={styles.container}>
+      <StatusBar style="light" />
       
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
-          <MaterialIcons name="keyboard-arrow-left" size={24} color="#ffffff" />
-          <Text style={styles.backText}>{video?.title || 'Video Player'}</Text>
-        </TouchableOpacity>
-        <View style={styles.headerPlaceholder} />
+      {/* Header with extended background */}
+      <View style={[styles.headerBackground, { height: insets.top + 60 }]}>
+        <View style={[styles.header, { paddingTop: insets.top }]}>
+          <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
+            <MaterialIcons name="keyboard-arrow-left" size={24} color="#ffffff" />
+            <Text style={styles.backText}>{video?.title || 'Video Player'}</Text>
+          </TouchableOpacity>
+          <View style={styles.headerPlaceholder} />
+        </View>
       </View>
 
       {/* Scrollable Content */}
@@ -56,7 +59,7 @@ const CourseVideoPage: React.FC<CourseVideoPageProps> = ({ navigation, route }) 
             title={video?.title || 'Sample Video Title'}
             description={video?.description || 'Sample video description'}
             duration={video?.duration || '15 min'}
-            chapter={video?.chapter || 'Chapter 1'}
+            chapter={video?.chapter || 'Chapter 0'}
             videoNumber={video?.videoNumber || '1 Video'}
             isWatched={video?.isWatched || false}
           />
@@ -80,7 +83,7 @@ const CourseVideoPage: React.FC<CourseVideoPageProps> = ({ navigation, route }) 
           </TouchableOpacity>
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -89,16 +92,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  headerBackground: {
+    backgroundColor: '#16423C',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
-    backgroundColor: '#16423C',
-    borderBottomRightRadius: 20,
-    borderBottomLeftRadius: 20,
+    flex: 1,
   },
   backButton: {
     flexDirection: 'row',
@@ -118,6 +126,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 15,
+    marginTop: 60, // This matches the header height minus the rounded part
   },
   scrollContent: {
     paddingBottom: 200,

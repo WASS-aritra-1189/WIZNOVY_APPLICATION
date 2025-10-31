@@ -2,15 +2,15 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { getUserProfile } from '../services/profileService';
 
 interface UserProfile {
-  id: string;
-  email: string;
-  roles: string;
-  status: string;
-  userDetail: {
-    id: string;
-    name: string;
-    gender: string;
-    profile: string;
+  id?: string;
+  email?: string;
+  roles?: string;
+  status?: string;
+  userDetail?: {
+    id?: string;
+    name?: string;
+    gender?: string;
+    profile?: string;
   };
 }
 
@@ -29,8 +29,11 @@ const initialState: UserState = {
 export const fetchUserProfile = createAsyncThunk(
   'user/fetchProfile',
   async () => {
+    console.log('Fetching user profile...');
     const result = await getUserProfile();
+    console.log('Profile API response:', result);
     if (result.success && result.data) {
+      console.log('Profile data:', result.data);
       return result.data;
     }
     throw new Error(result.message);
@@ -44,6 +47,18 @@ const userSlice = createSlice({
     clearUser: (state) => {
       state.profile = null;
       state.error = null;
+    },
+    updateProfile: (state, action: PayloadAction<Partial<UserProfile>>) => {
+      if (state.profile) {
+        state.profile = {
+          ...state.profile,
+          ...action.payload,
+          userDetail: {
+            ...state.profile.userDetail,
+            ...action.payload.userDetail,
+          },
+        };
+      }
     },
   },
   extraReducers: (builder) => {
@@ -64,5 +79,5 @@ const userSlice = createSlice({
   },
 });
 
-export const { clearUser } = userSlice.actions;
+export const { clearUser, updateProfile } = userSlice.actions;
 export default userSlice.reducer;

@@ -3,17 +3,18 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   Image,
   ScrollView,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import TutorCard from '../components/TutorCard';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import Footer from '../components/Footer';
+import { getAllSubjects } from '../services/searchService';
 
 interface CategorySubjectsPageProps {
   navigation?: any;
@@ -30,26 +31,76 @@ const BANNER_IMAGES = [
 ];
 
 // Mock data - move this to route params or props
-const MOCK_TUTORS = [
-  { id: '1', image: '', title: 'Math', expertCount: '10' },
-  { id: '2', image: '', title: 'Science', expertCount: '8' },
-  { id: '3', image: '', title: 'English', expertCount: '12' },
-  { id: '4', image: '', title: 'History', expertCount: '5' },
-  { id: '5', image: '', title: 'Geography', expertCount: '7' },
-  { id: '6', image: '', title: 'Physics', expertCount: '9' },
-  { id: '7', image: '', title: 'Chemistry', expertCount: '6' },
-  { id: '8', image: '', title: 'Biology', expertCount: '8' },
-  { id: '9', image: '', title: 'Art', expertCount: '4' },
-];
+// const MOCK_TUTORS = [
+//   // { id: '1', image: '', title: 'Math', expertCount: '10' },
+//   // { id: '2', image: '', title: 'Science', expertCount: '8' },
+//   // { id: '3', image: '', title: 'English', expertCount: '12' },
+//   // { id: '4', image: '', title: 'History', expertCount: '5' },
+//   // // { id: '5', image: '', title: 'Geography', expertCount: '7' },
+//   // // { id: '6', image: '', title: 'Physics', expertCount: '9' },
+//   // // { id: '7', image: '', title: 'Chemistry', expertCount: '6' },
+//   // // { id: '8', image: '', title: 'Biology', expertCount: '8' },
+//   // // { id: '9', image: '', title: 'Art', expertCount: '4' },
+// ];
 
 const CategorySubjectsPage: React.FC<CategorySubjectsPageProps> = ({
   navigation,
   route,
   onBack,
 }) => {
-  // Get data from route params or use mock data
-  const tutors = route?.params?.tutors || MOCK_TUTORS;
-  const categoryMainImage = route?.params?.categoryMainImage;
+  const [subjects, setSubjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const insets = useSafeAreaInsets();
+
+  // Fetch subjects from API
+  useEffect(() => {
+    const fetchSubjects = async () => {
+      try {
+        setLoading(true);
+        const response = await getAllSubjects();
+        if (response.success && response.data) {
+          console.log('API Response:', response.data); // Debug log
+          // Transform API data to match TutorCard props
+          const transformedSubjects = response.data.map((subject: any) => {
+            const transformed = {
+              id: subject.id,
+              image: subject.image || require('../assets/subjects.png'), // Use API image or default image
+              title: `${subject.name || 'Unknown'} Tutor`, // Add 'Tutor' suffix
+              expertCount: '5', // Default expert count
+            };
+            console.log('Transformed subject:', transformed); // Debug log
+            return transformed;
+          });
+          setSubjects(transformedSubjects);
+          console.log('All subjects set:', transformedSubjects); // Debug log
+        } else {
+          console.log('API failed:', response);
+          // Create fallback data
+          setSubjects([
+            { id: '1', image: require('../assets/subjects.png'), title: 'Mathematics Tutor', expertCount: '5' },
+            { id: '2', image: require('../assets/subjects.png'), title: 'Science Tutor', expertCount: '8' },
+            { id: '3', image: require('../assets/subjects.png'), title: 'English Tutor', expertCount: '12' },
+          ]);
+        }
+      } catch (error) {
+        console.error('Error fetching subjects:', error);
+        // Create fallback data on error
+        setSubjects([
+          { id: '1', image: require('../assets/subjects.png'), title: 'Mathematics Tutor', expertCount: '5' },
+          { id: '2', image: require('../assets/subjects.png'), title: 'Science Tutor', expertCount: '8' },
+          { id: '3', image: require('../assets/subjects.png'), title: 'English Tutor', expertCount: '12' },
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSubjects();
+  }, []);
+
+  // Use API data or route params or mock data as fallback
+  const tutors = route?.params?.tutors || subjects;
+  
 
   const handleTutorPress = useCallback((tutorTitle: string) => {
     navigation.navigate('SubjectTeachersPage', {
@@ -123,7 +174,7 @@ const CategorySubjectsPage: React.FC<CategorySubjectsPageProps> = ({
       >
         {BANNER_IMAGES.map((image, index) => (
           <Image 
-            key={index}
+            key={`banner-${index}-${image}`}
             source={image} 
             style={[styles.categoryImage, { width: imageWidth }]}
             resizeMode="cover"
@@ -133,9 +184,9 @@ const CategorySubjectsPage: React.FC<CategorySubjectsPageProps> = ({
       
       <View style={styles.paginationOverlay}>
         <View style={styles.paginationContainer}>
-          {BANNER_IMAGES.map((_, index) => (
+          {BANNER_IMAGES.map((image, index) => (
             <View
-              key={index}
+              key={`dot-${image}-${index}`}
               style={[
                 styles.paginationDot,
                 currentIndex === index && styles.paginationDotActive
@@ -147,44 +198,53 @@ const CategorySubjectsPage: React.FC<CategorySubjectsPageProps> = ({
     </View>
   ), [imageWidth, currentIndex]);
 
-  // Memoized tutor rows
+  // Extract renderTutorRow to reduce nesting
+  const renderTutorRow = useCallback((slice: typeof tutors, rowKey: string, isLastRow = false) => (
+    <View key={rowKey} style={[styles.tutorsRow, isLastRow && styles.lastRow]}>
+      {slice.map((tutor: any) => (
+        <View key={tutor.id} style={styles.tutorCardWrapper}>
+          <TutorCard
+            image={tutor.image}
+            title={tutor.title}
+            expertCount={tutor.expertCount}
+            onPress={() => handleTutorPress(tutor.title)}
+          />
+        </View>
+      ))}
+    </View>
+  ), [handleTutorPress]);
+
+  // Memoized tutor rows with loading state
   const tutorRows = useMemo(() => {
-    const renderTutorRow = (slice: typeof tutors, isLastRow = false) => (
-      <View style={[styles.tutorsRow, isLastRow && styles.lastRow]}>
-        {slice.map((tutor: any) => (
-          <View key={tutor.id} style={styles.tutorCardWrapper}>
-            <TutorCard
-              image={tutor.image}
-              title={tutor.title}
-              expertCount={tutor.expertCount}
-              onPress={() => handleTutorPress(tutor.title)}
-            />
-          </View>
-        ))}
-      </View>
-    );
+    if (loading) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#16423C" />
+          <Text style={styles.loadingText}>Loading subjects...</Text>
+        </View>
+      );
+    }
 
     return (
       <View style={styles.contentContainer}>
         <View style={styles.tutorsContainer}>
-          {renderTutorRow(tutors.slice(0, 3))}
+          {renderTutorRow(tutors.slice(0, 3), 'row-1')}
         </View>
         {bannerComponent}
         <View style={styles.tutorsContainer}>
-          {renderTutorRow(tutors.slice(3, 6))}
-          {renderTutorRow(tutors.slice(6, 9), true)}
+          {renderTutorRow(tutors.slice(3, 6), 'row-2')}
+          {renderTutorRow(tutors.slice(6, 9), 'row-3', true)}
         </View>
       </View>
     );
-  }, [tutors, bannerComponent, handleTutorPress]);
+  }, [tutors, bannerComponent, renderTutorRow, loading]);
 
   return (
-    <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
-        <StatusBar style="light" />
-        
-        {/* Header */}
-        <View style={styles.header}>
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
+      
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
           <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
             <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
             <Text style={styles.headerText}>My Categories</Text>
@@ -204,8 +264,7 @@ const CategorySubjectsPage: React.FC<CategorySubjectsPageProps> = ({
           onProfilePress={handleProfilePress}
           onSearchPress={handleSearchPress}
         />
-      </SafeAreaView>
-    </SafeAreaWrapper>
+    </View>
   );
 };
 
@@ -220,7 +279,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',
@@ -320,6 +378,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     maxWidth: '33.33%',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 50,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#16423C',
   },
 });
 

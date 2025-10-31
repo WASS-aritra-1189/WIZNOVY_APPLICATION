@@ -1,17 +1,126 @@
 // navigation/MainTabNavigator.tsx
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Image, View } from 'react-native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { Image} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Import screens directly to avoid nested navigators
 import HomePage from '../pages/HomePage';
 import SearchPage from '../pages/SearchPage';
 import ProfilePage from '../pages/ProfilePage';
+import NotificationPage from '../pages/NotificationPage';
+import MyCourse from '../pages/MyCourse';
+import OpenLibrary from '../components/OpenLibrary';
+import BookDetailPage from '../components/BookDetailPage';
+import HelpPage from '../pages/HelpPage';
+import HelpFormPage from '../pages/HelpFormPage';
+import MyScheduled from '../pages/MyScheduled';
+import CategorySubjectsPage from '../pages/CategorySubjectsPage';
+import SubjectTeachersPage from '../pages/SubjectTeachersPage';
+import TutorDetailPage from '../pages/TutorDetailPage';
+import CourseDetailsPage from '../pages/CourseDetailsPage';
+import VideoDetailsPage from '../pages/VideoDetailsPage';
+import CourseVideoPage from '../pages/CourseVideoPage';
+import YoutubeTypePlayer from '../pages/YoutubeTypePlayer';
+import GeneralPolicyScreen from '../pages/generalPolicy';
+import PolicyDetailPage from '../pages/PolicyDetailPage';
+import HoursSpentPage from '../pages/HoursSpentPage';
+
+const Stack = createStackNavigator();
 
 const Tab = createBottomTabNavigator();
 
-const MainTabNavigator = ({ onLogout }: { onLogout?: () => void }) => {
+// Extract icon components outside the main component
+const HomeIcon = () => (
+  <Image
+    source={require('../assets/home.png')}
+    style={{
+      width: 27,
+      height: 29,
+      tintColor: '#16423C',
+    }}
+    resizeMode="contain"
+  />
+);
+
+const LearningIcon = () => (
+  <Image
+    source={require('../assets/learning.png')}
+    style={{
+      width: 27,
+      height: 29,
+      tintColor: '#16423C',
+    }}
+    resizeMode="contain"
+  />
+);
+
+const DownloadIcon = () => (
+  <Image
+    source={require('../assets/download.png')}
+    style={{
+      width: 27,
+      height: 29,
+      tintColor: '#16423C',
+    }}
+    resizeMode="contain"
+  />
+);
+
+const SearchIcon = () => (
+  <Image
+    source={require('../assets/earchforfooter.png')}
+    style={{
+      width: 27,
+      height: 29,
+      tintColor: '#16423C',
+    }}
+    resizeMode="contain"
+  />
+);
+
+const ProfileIcon = () => (
+  <Image
+    source={require('../assets/profile.png')}
+    style={{
+      width: 27,
+      height: 29,
+      tintColor: '#16423C',
+    }}
+    resizeMode="contain"
+  />
+);
+
+// Extract components outside the main component
+const SearchScreenWrapper = (props: any) => (
+  <SearchPage
+    {...props}
+    onBack={() => props.navigation.goBack()}
+  />
+);
+
+const ProfileScreenWrapper = ({ onLogout, ...props }: any) => (
+  <ProfilePage
+    {...props}
+    onBack={() => props.navigation.goBack()}
+    onLogout={onLogout}
+  />
+);
+
+// Create a component that accepts onLogout as a prop through navigation params
+const ProfileScreenWithLogout = (props: any) => {
+  const onLogout = props.route?.params?.onLogout;
+  return (
+    <ProfilePage
+      {...props}
+      onBack={() => props.navigation.goBack()}
+      onLogout={onLogout}
+    />
+  );
+};
+
+const TabNavigator = ({ onLogout }: { onLogout?: () => void }) => {
   const insets = useSafeAreaInsets();
 
   return (
@@ -43,101 +152,120 @@ const MainTabNavigator = ({ onLogout }: { onLogout?: () => void }) => {
         name="Home"
         component={HomePage}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={require('../assets/home.png')}
-              style={{
-                width: 27,
-                height: 29,
-                tintColor: '#16423C',
-              }}
-              resizeMode="contain"
-            />
-          ),
+          tabBarIcon: HomeIcon,
         }}
       />
       <Tab.Screen
         name="Learning"
         component={HomePage} // Replace with actual Learning screen
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={require('../assets/learning.png')}
-              style={{
-                width: 27,
-                height: 29,
-                tintColor: '#16423C',
-              }}
-              resizeMode="contain"
-            />
-          ),
+          tabBarIcon: LearningIcon,
         }}
       />
       <Tab.Screen
         name="Download"
         component={HomePage} // Replace with actual Download screen
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={require('../assets/download.png')}
-              style={{
-                width: 27,
-                height: 29,
-                tintColor: '#16423C',
-              }}
-              resizeMode="contain"
-            />
-          ),
+          tabBarIcon: DownloadIcon,
         }}
       />
       <Tab.Screen
         name="Search"
+        component={SearchScreenWrapper}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={require('../assets/earchforfooter.png')}
-              style={{
-                width: 27,
-                height: 29,
-                tintColor: '#16423C',
-              }}
-              resizeMode="contain"
-            />
-          ),
+          tabBarIcon: SearchIcon,
         }}
-      >
-        {(props: any) => (
-          <SearchPage
-            {...props}
-            onBack={() => props.navigation.goBack()}
-          />
-        )}
-      </Tab.Screen>
+      />
       <Tab.Screen
         name="Profile"
+        component={ProfileScreenWithLogout}
+        initialParams={{ onLogout }}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={require('../assets/profile.png')}
-              style={{
-                width: 27,
-                height: 29,
-                tintColor: '#16423C',
-              }}
-              resizeMode="contain"
-            />
-          ),
+          tabBarIcon: ProfileIcon,
         }}
-      >
-        {(props: any) => (
-          <ProfilePage
-            {...props}
-            onBack={() => props.navigation.goBack()}
-            onLogout={onLogout}
-          />
-        )}
-      </Tab.Screen>
+      />
     </Tab.Navigator>
+  );
+};
+
+const MainTabNavigator = ({ onLogout }: { onLogout?: () => void }) => {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="MainTabs">
+        {(props) => <TabNavigator {...props} onLogout={onLogout} />}
+      </Stack.Screen>
+      <Stack.Screen 
+        name="Notification" 
+        component={NotificationPage}
+        options={{
+          presentation: 'modal',
+        }}
+      />
+      <Stack.Screen 
+        name="MyCourse" 
+        component={MyCourse}
+      />
+      <Stack.Screen 
+        name="OpenLibrary" 
+        component={OpenLibrary}
+      />
+      <Stack.Screen 
+        name="BookDetail" 
+        component={BookDetailPage}
+      />
+      <Stack.Screen 
+        name="Help" 
+        component={HelpPage}
+      />
+      <Stack.Screen 
+        name="HelpForm" 
+        component={HelpFormPage}
+      />
+      <Stack.Screen 
+        name="MyScheduled" 
+        component={MyScheduled}
+      />
+      <Stack.Screen 
+        name="CategorySubjects" 
+        component={CategorySubjectsPage}
+      />
+      <Stack.Screen 
+        name="SubjectTeachersPage" 
+        component={SubjectTeachersPage}
+      />
+      <Stack.Screen 
+        name="TutorDetailPage" 
+        component={TutorDetailPage}
+      />
+      <Stack.Screen 
+        name="CourseDetails" 
+        component={CourseDetailsPage}
+      />
+      <Stack.Screen 
+        name="VideoDetailsPage" 
+        component={VideoDetailsPage}
+      />
+      <Stack.Screen 
+        name="CourseVideoPage" 
+        component={CourseVideoPage}
+      />
+      <Stack.Screen 
+        name="YoutubeTypePlayer" 
+        component={YoutubeTypePlayer}
+      />
+      <Stack.Screen 
+        name="GeneralPolicy" 
+        component={GeneralPolicyScreen}
+      />
+      <Stack.Screen 
+        name="PolicyDetail" 
+        component={PolicyDetailPage}
+      />
+      <Stack.Screen 
+        name="HoursSpent" 
+        component={HoursSpentPage}
+      />
+    </Stack.Navigator>
   );
 };
 

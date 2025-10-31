@@ -3,16 +3,15 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   Image,
   ScrollView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import Footer from '../components/Footer';
-import SubjectTutorCard, { SubjectTutor } from '../components/SubjectTutorCard';
+import SubjectTutorCard from '../components/SubjectTutorCard';
 import AboutAuthor from '../components/tutordetails/AboutAuthor';
 import Speciality from '../components/tutordetails/Speciality';
 import Availability from '../components/tutordetails/Availability';
@@ -30,6 +29,7 @@ const TutorDetailPage: React.FC<TutorDetailPageProps> = ({
   onBack,
 }) => {
   const tutor = route?.params?.tutor;
+  const insets = useSafeAreaInsets();
 
   const handleBackPress = useCallback(() => {
     if (onBack) {
@@ -57,12 +57,11 @@ const TutorDetailPage: React.FC<TutorDetailPageProps> = ({
   }, []);
 
   return (
-    <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
-        <StatusBar style="light" />
-        
-        {/* Header */}
-        <View style={styles.header}>
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
+      
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
           <TouchableOpacity onPress={handleBackPress} style={styles.backButton}>
             <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
             <Text style={styles.headerText}>Tutor Details</Text>
@@ -133,8 +132,7 @@ const TutorDetailPage: React.FC<TutorDetailPageProps> = ({
           onProfilePress={handleProfilePress}
           onSearchPress={handleSearchPress}
         />
-      </SafeAreaView>
-    </SafeAreaWrapper>
+    </View>
   );
 };
 
@@ -148,7 +146,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',

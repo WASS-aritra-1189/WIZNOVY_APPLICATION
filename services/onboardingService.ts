@@ -53,13 +53,13 @@ export const getBudget = async (limit: number = 20, offset: number = 0): Promise
     if (response.ok) {
       return {
         success: true,
-        message: 'Countries fetched successfully',
+        message: 'Budgets fetched successfully',
         data: data.result || data,
       };
     } else {
       return {
         success: false,
-        message: data.message || 'Failed to fetch countries',
+        message: data.message || 'Failed to fetch budgets',
       };
     }
   } catch (error) {

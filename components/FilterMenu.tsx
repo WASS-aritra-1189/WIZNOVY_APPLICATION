@@ -16,6 +16,7 @@ interface FilterMenuProps {
   onClose: () => void;
   slideAnim: Animated.Value;
   onApplyFilters?: (results: any) => void;
+  searchKeyword?: string;
 }
 
 interface Subject {
@@ -46,7 +47,13 @@ interface RatingData {
   distribution: RatingDistribution[];
 }
 
-const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, onApplyFilters }) => {
+const FilterMenu: React.FC<FilterMenuProps> = ({ 
+  visible, 
+  onClose, 
+  slideAnim, 
+  onApplyFilters,
+  searchKeyword = ''
+}) => {
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(500);
   const [minSliderPosition, setMinSliderPosition] = useState(0);
@@ -155,43 +162,73 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
 
   const handleApplyFilters = async () => {
     console.log('🔍 Apply Filters - Selected Filters:', selectedFilters);
-    
-    // Extract selected filters
-    const selectedCountries = countries
-      .filter(country => selectedFilters[country.countryId])
-      .map(country => country.countryId);
-    
-    const selectedSubjects = subjects
-      .filter(subject => selectedFilters[subject.subjectId])
-      .map(subject => subject.subjectId);
-    
-    const selectedExpertise = expertiseLevels
-      .filter(expertise => selectedFilters[expertise.level])
-      .map(expertise => expertise.level);
-    
-    const selectedRatings = ratingData?.distribution
-      .filter(rating => selectedFilters[`${rating.rating}stars`])
-      .map(rating => rating.rating) || [];
-    
-    const filters = {
-      countries: selectedCountries.length > 0 ? selectedCountries : undefined,
-      subjects: selectedSubjects.length > 0 ? selectedSubjects : undefined,
-      expertiseLevels: selectedExpertise.length > 0 ? selectedExpertise : undefined,
-      ratings: selectedRatings.length > 0 ? selectedRatings : undefined,
-      minPrice: minPrice > 0 ? minPrice : undefined,
-      maxPrice: maxPrice < 500 ? maxPrice : undefined,
-    };
-    
-    console.log('🔍 Apply Filters - Processed Filters:', filters);
+    console.log('🔍 Search Keyword:', searchKeyword);
     
     try {
+      // Extract selected filters as arrays
+      const selectedCountries = countries
+        .filter(country => selectedFilters[country.countryId])
+        .map(country => country.countryId);
+      
+      const selectedSubjects = subjects
+        .filter(subject => selectedFilters[subject.subjectId])
+        .map(subject => subject.subjectId);
+      
+      const selectedExpertise = expertiseLevels
+        .filter(expertise => selectedFilters[expertise.level])
+        .map(expertise => expertise.level);
+      
+      const selectedRatings = ratingData?.distribution
+        .filter(rating => selectedFilters[`${rating.rating}stars`])
+        .map(rating => rating.rating) || [];
+      
+      // Build filter object according to API expectations
+      const filters: any = {};
+      
+      // Add keyword from search input
+      if (searchKeyword && searchKeyword.trim() !== '') {
+        filters.keyword = searchKeyword.trim();
+      } else {
+        console.warn('No search keyword available for filtering');
+        // You might want to show an alert to the user here
+        return;
+      }
+      
+      // Add arrays for each filter type with correct parameter names
+      if (selectedCountries.length > 0) {
+        filters.countries = selectedCountries;
+      }
+      
+      if (selectedSubjects.length > 0) {
+        filters.subjects = selectedSubjects;
+      }
+      
+      if (selectedExpertise.length > 0) {
+        filters.expertiseLevels = selectedExpertise;
+      }
+      
+      if (selectedRatings.length > 0) {
+        filters.ratings = selectedRatings;
+      }
+      
+      if (minPrice > 0) {
+        filters.minPrice = minPrice;
+      }
+      
+      if (maxPrice < 500) {
+        filters.maxPrice = maxPrice;
+      }
+      
+      console.log('🔍 Apply Filters - Final Filters:', filters);
+      
       const result = await performFilteredSearch(filters);
       if (result.success) {
-        console.log('🔍 Apply Filters - Success:', result.data);
+        console.log('🔍 Apply Filters - Success. Results count:', result.data?.length || 0);
         onApplyFilters?.(result.data);
         onClose();
       } else {
         console.error('🔍 Apply Filters - Failed:', result.message);
+        // You might want to show an error message to the user here
       }
     } catch (error) {
       console.error('🔍 Apply Filters - Error:', error);
@@ -206,6 +243,7 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
     setMinSliderPosition(0);
     setMaxSliderPosition(204);
   };
+
   return (
     <Modal
       visible={visible}
@@ -221,7 +259,7 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
         />
         <Animated.View style={[styles.filterMenuContainer, { transform: [{ translateX: slideAnim }] }]}>
           <View style={styles.filterHeader}>
-            <Text style={styles.filterHeaderTitle}> Apply Filter Now</Text>
+            <Text style={styles.filterHeaderTitle}>Apply Filter Now</Text>
             <TouchableOpacity onPress={onClose} style={styles.filterCloseButton}>
               <Text style={styles.filterCloseText}>×</Text>
             </TouchableOpacity>
@@ -236,10 +274,6 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
             <View style={styles.filterSection}>
               <View style={styles.priceRangeContainer}>
                 <Text style={styles.priceRangeTitleInside}>Price Range</Text>
-                {/* <View style={styles.priceLabels}>
-                  <Text style={styles.priceLabel}>Min: ${minPrice}</Text>
-                  <Text style={styles.priceLabel}>Max: ${maxPrice}</Text>
-                </View> */}
                 
                 <View style={styles.sliderContainer}>
                   <View style={styles.sliderTrack} />
@@ -265,14 +299,7 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
                   <View style={[styles.priceButton, { left: maxSliderPosition - 8 }]}>
                     <Text style={styles.priceButtonText}>${maxPrice}</Text>
                   </View>
-                  
-
                 </View>
-                
-                {/* <View style={styles.priceRangeLabels}>
-                  <Text style={styles.rangeLabel}>$0</Text>
-                  <Text style={styles.rangeLabel}>$500</Text>
-                </View> */}
               </View>
             </View>
             
@@ -316,7 +343,7 @@ const FilterMenu: React.FC<FilterMenuProps> = ({ visible, onClose, slideAnim, on
               </View>
             </View>
             
-            {/* Skills */}
+            {/* Subjects */}
             <View style={styles.filterSection}>
               <View style={styles.filterOptions}>
                 <TouchableOpacity style={styles.filterSectionHeader}>
@@ -509,16 +536,6 @@ const styles = StyleSheet.create({
     color: '#16423C',
     marginBottom: 15,
   },
-  priceLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  priceLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#16423C',
-  },
   sliderContainer: {
     height: 40,
     justifyContent: 'center',
@@ -559,33 +576,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 2,
-  },
-  priceRangeLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-  },
-  rangeLabel: {
-    fontSize: 12,
-    color: '#666666',
-  },
-  rangeTracker: {
-    position: 'absolute',
-    width: 29,
-    height: 11,
-    backgroundColor: '#16423C',
-    borderRadius: 19,
-    paddingVertical: 1,
-    paddingHorizontal: 8,
-    top: 14.5,
-    opacity: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rangeTrackerText: {
-    fontSize: 8,
-    color: '#FFFFFF',
-    fontWeight: 'bold',
   },
   priceButton: {
     position: 'absolute',

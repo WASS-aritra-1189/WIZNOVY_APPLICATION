@@ -3,13 +3,14 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   TextInput,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import Button from '../components/Button';
 import TermsPopup from '../components/TermsPopup';
 import TermsConditionsPopup from '../components/TermsConditionsPopup';
@@ -19,23 +20,8 @@ import ErrorPopup from '../components/ErrorPopup';
 
 import { forgotPassword } from '../services/authService';
 
-interface ForgotPasswordScreenProps {
-  onBack?: () => void;
-  onResetPassword?: (email: string) => void;
-  onSignIn?: () => void;
-  onSignUp?: () => void;
-  onShowTermsPopup?: (callback: () => void) => void;
-  onOtpVerification?: (email: string) => void;
-}
-
-const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
-  onBack,
-  onResetPassword,
-  onSignIn,
-  onSignUp,
-  onShowTermsPopup,
-  onOtpVerification,
-}) => {
+const ForgotPasswordScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const [email, setEmail] = useState('');
   const [showPopup, setShowPopup] = useState(false);
   const [showTermsConditionsPopup, setShowTermsConditionsPopup] = useState(false);
@@ -82,7 +68,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
 
   const handleAcceptTerms = () => {
     setShowPopup(false);
-    onResetPassword?.(email);
+    handleResetPassword();
   };
 
   const handleClosePopup = () => {
@@ -116,7 +102,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
       
         {/* Header with back button */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <MaterialIcons name="arrow-back" size={24} color="#000" />
             <Text style={styles.backText}>Forgot password</Text>
           </TouchableOpacity>
@@ -161,7 +147,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             />
 
             {/* Sign In Link */}
-            <TouchableOpacity onPress={onSignIn} style={styles.signInLink}>
+            <TouchableOpacity onPress={() => navigation.navigate('SignIn')} style={styles.signInLink}>
               <Text style={styles.signInText}>Remember your password? </Text>
               <Text style={styles.signInLinkText}>sign in.</Text>
             </TouchableOpacity>
@@ -172,7 +158,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
           {/* Sign Up Link - Moved to bottom */}
           <View style={styles.signUpContainer}>
             <Text style={styles.signUpText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={onSignUp}>
+            <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
               <Text style={styles.signUpLink}>Sign up now</Text>
             </TouchableOpacity>
           </View>
@@ -195,7 +181,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
           message="Password reset OTP sent to your email successfully"
           onClose={() => {
             setShowSuccessPopup(false);
-            onOtpVerification?.(email);
+            navigation.navigate('OtpVerification', { email });
           }}
           onShowTerms={() => setShowPostSuccessTerms(true)}
         />
@@ -215,7 +201,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             setShowPostSuccessTerms(false);
           }}
           onOtpRedirect={() => {
-            onOtpVerification?.(email);
+            navigation.navigate('OtpVerification', { email });
           }}
         />
       </SafeAreaView>

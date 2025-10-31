@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import CourseCard from '../components/CourseCard';
@@ -20,6 +20,7 @@ interface CourseDetailsPageProps {
 
 const CourseDetailsPage: React.FC<CourseDetailsPageProps> = ({ navigation, route }) => {
   const { course } = route.params;
+  const insets = useSafeAreaInsets();
 
   const handleGoBack = () => {
     navigation.goBack();
@@ -30,11 +31,11 @@ const CourseDetailsPage: React.FC<CourseDetailsPageProps> = ({ navigation, route
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
       
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#ffffff" />
           <Text style={styles.backText}>{course.title}</Text>
@@ -73,7 +74,7 @@ const CourseDetailsPage: React.FC<CourseDetailsPageProps> = ({ navigation, route
           <Text style={styles.exploreButtonText}>Explore The Course</Text>
         </TouchableOpacity>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -87,7 +88,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     backgroundColor: '#16423C',
     borderBottomRightRadius: 20,

@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ScheduleCard from '../components/schedule/ScheduleCard';
 import ErrorClass from '../components/ErrorClass';
 import SafeAreaWrapper from '../components/SafeAreaWrapper';
@@ -72,12 +72,13 @@ const ClassSchedulePage: React.FC<ClassSchedulePageProps> = ({ onBack }) => {
           {scheduleData.map((schedule) => (
             <ScheduleCard
               key={schedule.id}
-              title={schedule.title}
-              instructor={schedule.instructor}
-              time={schedule.time}
-              date={schedule.date}
-              status={schedule.status}
-              onJoinClass={() => handleJoinClass(schedule.id)}
+              scheduleImage={require('../assets/default-avatar.png')}
+              facultyName={schedule.instructor}
+              className={schedule.title}
+              price="Free"
+              timing={schedule.time}
+              classDate={new Date()}
+              onJoinCall={() => handleJoinClass(schedule.id)}
             />
           ))}
         </ScrollView>

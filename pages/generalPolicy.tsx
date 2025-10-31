@@ -3,15 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   TouchableOpacity,
   Image,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import Button from '../components/Button';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import PolicyCard from '../components/policy/PolicyCard';
 
 interface GeneralPolicyScreenProps {
@@ -23,6 +21,7 @@ const GeneralPolicyScreen: React.FC<GeneralPolicyScreenProps> = ({
   onBack,
   navigation,
 }) => {
+  const insets = useSafeAreaInsets();
   const defaultContent = `It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using 'Content here, content here', making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text, and a search for 'lorem ipsum' will uncover many web sites still in their infancy. Various versions have evolved over the years, sometimes by accident, sometimes on purpose (injected humour and the like).
 
 It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using 'Content here, content here', making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text, and a search for 'lorem ipsum' will uncover many web sites still in their infancy. Various versions have evolved over the years, sometimes by accident, sometimes on purpose (injected humour and the like).
@@ -81,13 +80,12 @@ It is a long established fact that a reader will be distracted by the readable c
   ];
 
   return (
-    <SafeAreaWrapper>
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#16423C" />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#16423C" />
       
       {/* Header with back button */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack || (() => {})} style={styles.backButton}>
+      <View style={[styles.header, { paddingTop: insets.top + 15 }]}>
+        <TouchableOpacity onPress={onBack || (() => navigation?.goBack())} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
           <Text style={styles.backText}>App Policies</Text>
         </TouchableOpacity>
@@ -137,8 +135,7 @@ It is a long established fact that a reader will be distracted by the readable c
 
 
       </ScrollView>
-      </SafeAreaView>
-    </SafeAreaWrapper>
+    </View>
   );
 };
 
@@ -152,7 +149,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: '#16423C',
   },

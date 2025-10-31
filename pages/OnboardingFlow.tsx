@@ -1,27 +1,26 @@
+import { MaterialIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
   Alert,
-  Platform,
   Image,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
-import Calendar from '../components/global/calender';
-import * as ImagePicker from 'expo-image-picker';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../components/Button';
 import DashboardModal from '../components/DashboardModal';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
-import { uploadProfileImage } from '../services/profileService';
-import { getCountries, getGoals, getTopics, updateUserDetails,getBudget,getLanguages } from '../services/onboardingService';
-import SuccessPopup from '../components/SuccessPopup';
 import ErrorPopup from '../components/ErrorPopup';
+import Calendar from '../components/global/calender';
+import SafeAreaWrapper from '../components/SafeAreaWrapper';
+import SuccessPopup from '../components/SuccessPopup';
+import { getBudget, getCountries, getGoals, getLanguages, getTopics, updateUserDetails } from '../services/onboardingService';
+import { uploadProfileImage } from '../services/profileService';
+import { useNavigationContext } from '../navigation/NavigationContext';
 
 interface OnboardingFlowProps {
   onComplete?: (data: any) => void;
@@ -30,6 +29,7 @@ interface OnboardingFlowProps {
 }
 
 const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateToHome, navigation }) => {
+  const { onAuthSuccess } = useNavigationContext();
   const [currentStep, setCurrentStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState(new Set<number>());
   const [formData, setFormData] = useState({
@@ -153,10 +153,11 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
 
   const isStepValid = () => {
     switch (currentStep) {
-      case 1:
+      case 1: {
         if (!formData.dateOfBirth) return false;
         const age = calculateAge(formData.dateOfBirth);
         return age >= 18;
+      }
       case 2:
         return formData.gender !== '';
       case 3:
@@ -180,6 +181,69 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
     }
   };
 
+  // Helper to get update data for each step
+  const getUpdateDataForStep = () => {
+    switch (currentStep) {
+      case 1:
+        return { dob: formData.dateOfBirth.toISOString() };
+      case 2:
+        return { gender: formData.gender };
+      case 3: {
+        const selectedGoal = goals.find(g => g.name === formData.goal);
+        return { goalId: selectedGoal?.id };
+      }
+      case 4: {
+        const selectedTopic = topics.find(t => t.name === formData.focusTopic);
+        return { topicId: selectedTopic?.id };
+      }
+      case 5:
+        return { englishLevel: formData.englishLevel };
+      case 6: {
+        const selectedCountry = countries.find(c => c.name === formData.country);
+        return { countryId: selectedCountry?.id };
+      }
+      case 7: {
+        const selectedLanguage = languages.find(l => l.name === formData.language);
+        return { languageId: selectedLanguage?.id };
+      }
+      case 8: {
+        const selectedBudget = budgets.find(b => `$${b.min}-${b.max}` === formData.budget);
+        return { budgetId: selectedBudget?.id };
+      }
+      default:
+        return {};
+    }
+  };
+
+  // Helper to handle profile image upload
+  const handleProfileImageUpload = async () => {
+    if (!formData.profilePicture) return;
+    
+    setLoading(true);
+    try {
+      const imageData = {
+        file: {
+          uri: formData.profilePicture,
+          type: 'image/jpeg',
+          name: 'profile.jpg',
+        },
+      };
+      const result = await uploadProfileImage(imageData);
+      if (result.success) {
+        setShowSuccessPopup(true);
+      } else {
+        setErrorMessage(result.message);
+        setShowErrorPopup(true);
+      }
+    } catch (error: any) {
+      console.error('Failed to upload profile image:', error);
+      setErrorMessage(error?.message || 'Failed to upload profile image');
+      setShowErrorPopup(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleContinue = async () => {
     if (currentStep === 1) {
       if (!formData.dateOfBirth) return;
@@ -190,77 +254,21 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
       }
       setDobError('');
     }
-    
+
     if (!isStepValid()) return;
-    
-    // Update user profile based on current step
-    let updateData: any = {};
-    
-    switch (currentStep) {
-      case 1:
-        updateData = { dob: formData.dateOfBirth.toISOString() };
-        break;
-      case 2:
-        updateData = { gender: formData.gender };
-        break;
-      case 3:
-        const selectedGoal = goals.find(g => g.name === formData.goal);
-        updateData = { goalId: selectedGoal?.id };
-        break;
-      case 4:
-        const selectedTopic = topics.find(t => t.name === formData.focusTopic);
-        updateData = { topicId: selectedTopic?.id };
-        break;
-      case 5:
-        updateData = { englishLevel: formData.englishLevel };
-        break;
-      case 6:
-        const selectedCountry = countries.find(c => c.name === formData.country);
-        updateData = { countryId: selectedCountry?.id };
-        break;
-      case 7:
-        const selectedLanguage = languages.find(l => l.name === formData.language);
-        updateData = { languageId: selectedLanguage?.id };
-        break;
-      case 8:
-        const selectedBudget = budgets.find(b => `$${b.min}-${b.max}` === formData.budget);
-        updateData = { budgetId: selectedBudget?.id };
-        break;
-    }
-    
+
+    const updateData = getUpdateDataForStep();
     if (Object.keys(updateData).length > 0) {
       await updateUserProfile(updateData);
     }
-    
+
     if (currentStep === 10 && formData.profilePicture) {
-      setLoading(true);
-      try {
-        const imageData = {
-          file: {
-            uri: formData.profilePicture,
-            type: 'image/jpeg',
-            name: 'profile.jpg',
-          },
-        };
-        
-        const result = await uploadProfileImage(imageData);
-        if (result.success) {
-          setShowSuccessPopup(true);
-        } else {
-          setErrorMessage(result.message);
-          setShowErrorPopup(true);
-        }
-      } catch (error) {
-        setErrorMessage('Failed to upload profile image');
-        setShowErrorPopup(true);
-      } finally {
-        setLoading(false);
-      }
+      await handleProfileImageUpload();
       return;
     }
-    
+
     setCompletedSteps(prev => new Set([...prev, currentStep]));
-    
+
     if (currentStep < 10) {
       setCurrentStep(currentStep + 1);
     } else if (currentStep === 10) {
@@ -276,11 +284,6 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
     } else {
       setShowModal(true);
     }
-  };
-
-  const handleGoToDashboard = () => {
-    setShowModal(false);
-    onComplete?.(formData);
   };
 
   const handleBack = () => {
@@ -409,6 +412,14 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
   };
 
   const pickImage = async () => {
+    // Request permissions first
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (status !== 'granted') {
+      Alert.alert('Permission required', 'Sorry, we need camera roll permissions to upload images.');
+      return;
+    }
+
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -587,7 +598,6 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
             <Text style={styles.backText}>{getBackButtonText(currentStep)}</Text>
           </TouchableOpacity>
         )}
-        {/* <Text style={styles.headerTitle}>Step {currentStep} of {currentStep === 10 ? '10' : '9'}</Text> */}
         {currentStep > 1 && (
           <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
             <Text style={styles.backText}>Skip</Text>
@@ -609,13 +619,23 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
         
         {/* Continue Button */}
         <View style={styles.buttonContainer}>
-          <Button
-            title={loading ? "Uploading..." : currentStep === 10 ? "Continue" : currentStep === 9 ? "Complete" : "Continue"}
-            onPress={handleContinue}
-            variant="primary"
-            style={StyleSheet.flatten([styles.continueButton, (!isStepValid() || loading) && styles.disabledButton])}
-            disabled={!isStepValid() || loading}
-          />
+          {(() => {
+            let buttonTitle = "Continue";
+            if (loading) {
+              buttonTitle = "Uploading...";
+            } else if (currentStep === 9) {
+              buttonTitle = "Complete";
+            }
+            return (
+              <Button
+                title={buttonTitle}
+                onPress={handleContinue}
+                variant="primary"
+                style={StyleSheet.flatten([styles.continueButton, (!isStepValid() || loading) && styles.disabledButton])}
+                disabled={!isStepValid() || loading}
+              />
+            );
+          })()}
         </View>
       </ScrollView>
       
@@ -625,6 +645,7 @@ const OnboardingFlow: React.FC<OnboardingFlowProps> = ({ onComplete, onNavigateT
         onGoToDashboard={() => {
           setShowModal(false);
           onComplete?.(formData);
+          onAuthSuccess();
         }}
       />
       

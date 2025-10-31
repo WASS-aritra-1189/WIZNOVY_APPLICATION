@@ -8,124 +8,139 @@ import {
   TextInput,
   TouchableOpacity,
   Image,
-  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { MaterialIcons, AntDesign } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import Button from '../components/Button';
 import GoogleLoginTermsPopup from '../components/GoogleLoginTermsPopup';
 import TermsConditionsPopup from '../components/TermsConditionsPopup';
 import SafeAreaWrapper from '../components/SafeAreaWrapper';
 import SuccessPopup from '../components/SuccessPopup';
 import ErrorPopup from '../components/ErrorPopup';
-
+import { useNavigationContext } from '../navigation/NavigationContext';
 import { loginUser } from '../services/authService';
 import { storeToken } from '../services/storage';
 
-const validateEmail = (email: string) => {
+// Validation functions
+const validateEmail = (email: string): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
 };
 
-const validatePassword = (password: string) => {
+const validatePassword = (password: string): boolean => {
   return password.length >= 6;
 };
 
-interface SignInScreenProps {
-  onBack?: () => void;
-  onSignIn?: (email: string, password: string) => void;
-  onForgotPassword?: () => void;
-  onGoogleSignIn?: () => void;
-  onAppleSignIn?: () => void;
-  onSignUp?: () => void;
-}
+const validateInputs = (email: string, password: string, acceptTerms: boolean) => {
+  const errors: { email?: string; password?: string; terms?: string } = {};
 
-const SignInScreen: React.FC<SignInScreenProps> = ({
-  onBack,
-  onSignIn,
-  onForgotPassword,
-  onGoogleSignIn,
-  onAppleSignIn,
-  onSignUp,
-}) => {
+  if (!email.trim()) {
+    errors.email = 'Email is required';
+  } else if (!validateEmail(email)) {
+    errors.email = 'Please enter a valid email';
+  }
+
+  if (!password.trim()) {
+    errors.password = 'Password is required';
+  } else if (!validatePassword(password)) {
+    errors.password = 'Password must be at least 6 characters';
+  }
+
+  if (!acceptTerms) {
+    errors.terms = 'Please accept terms and conditions';
+  }
+
+  return errors;
+};
+
+const SignInScreen: React.FC = () => {
+  const navigation = useNavigation();
+  const { onAuthSuccess } = useNavigationContext();
+  
+  // State management
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [showGoogleTermsPopup, setShowGoogleTermsPopup] = useState(false);
-  const [errors, setErrors] = useState<{email?: string; password?: string; terms?: string}>({});
   const [showAppleTermsPopup, setShowAppleTermsPopup] = useState(false);
   const [showTermsPopup, setShowTermsPopup] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [errors, setErrors] = useState<{ email?: string; password?: string; terms?: string }>({});
 
-
-  const handleSignIn = async () => {
-    // Bypass for specific credentials - skip all validation
-    if (email.trim() === 'aritrasharma@gmail.com' && password.trim() === '123456') {
-      console.log('Bypass login triggered');
-      setErrors({});
-      // Store a dummy token for bypass authentication
-      await storeToken('bypass_token_123');
-      onSignIn?.(email, password);
-      return;
-    }
-    
-    const newErrors: {email?: string; password?: string; terms?: string} = {};
-    
-    if (!email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!validateEmail(email)) {
-      newErrors.email = 'Please enter a valid email';
-    }
-    
-    if (!password.trim()) {
-      newErrors.password = 'Password is required';
-    } else if (!validatePassword(password)) {
-      newErrors.password = 'Password must be at least 6 characters';
-    }
-    
-    if (!acceptTerms) {
-      newErrors.terms = 'Please accept terms and conditions';
-    }
-    
-    setErrors(newErrors);
-    
-    if (Object.keys(newErrors).length === 0) {
-      setLoading(true);
-      try {
-        const result = await loginUser({
-          email,
-          password,
-        });
-        
-        if (result.success) {
-          if (result.data?.token) {
-            await storeToken(result.data.token);
-          }
-          setShowSuccessPopup(true);
-        } else {
-          setErrorMessage(result.message);
-          setShowErrorPopup(true);
-        }
-      } catch (error) {
-        setErrorMessage('Something went wrong. Please try again.');
-        setShowErrorPopup(true);
-      } finally {
-        setLoading(false);
-      }
+  // Clear specific error when user starts typing
+  const clearError = (field: 'email' | 'password' | 'terms') => {
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: undefined }));
     }
   };
 
+  // Main sign in handler
+  const handleSignIn = async () => {
+    console.log('Sign in attempt with:', { email, password, acceptTerms });
+
+    // Validate all inputs
+    const newErrors = validateInputs(email, password, acceptTerms);
+    
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setLoading(true);
+    setErrors({});
+
+    try {
+      let token: string | undefined;
+
+      // Handle both bypass and normal login
+      if (email.trim() === 'aritrasharma@gmail.com' && password.trim() === '123456') {
+        console.log('Bypass login triggered');
+        // Use a more realistic bypass token or skip token validation
+        token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkJ5cGFzcyBVc2VyIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+      } else {
+        // Normal API login
+        const result = await loginUser({ email, password });
+        
+        if (!result.success) {
+          setErrorMessage(result.message || 'Login failed');
+          setShowErrorPopup(true);
+          return;
+        }
+        
+        token = result.data?.token;
+      }
+
+      // Store token and show success
+      if (token) {
+        await storeToken(token);
+      }
+
+      // Show success popup for both flows
+      setShowSuccessPopup(true);
+
+    } catch (error) {
+      console.error('Login error:', error);
+      setErrorMessage('Something went wrong. Please try again.');
+      setShowErrorPopup(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Social login handlers
   const handleGoogleSignIn = () => {
     setShowGoogleTermsPopup(true);
   };
 
   const handleGoogleTermsContinue = () => {
     setShowGoogleTermsPopup(false);
-    onGoogleSignIn?.();
+    // TODO: Implement Google sign in logic
+    console.log('Google sign in logic here');
   };
 
   const handleAppleSignIn = () => {
@@ -134,15 +149,22 @@ const SignInScreen: React.FC<SignInScreenProps> = ({
 
   const handleAppleTermsContinue = () => {
     setShowAppleTermsPopup(false);
-    onAppleSignIn?.();
+    // TODO: Implement Apple sign in logic
+    console.log('Apple sign in logic here');
   };
 
+  // Terms acceptance handler
   const handleTermsAccept = () => {
     setAcceptTerms(true);
     setShowTermsPopup(false);
-    if (errors.terms) {
-      setErrors(prev => ({...prev, terms: undefined}));
-    }
+    clearError('terms');
+  };
+
+  // Success popup close handler - navigates to home
+  const handleSuccessClose = () => {
+    setShowSuccessPopup(false);
+    console.log('Navigating to home via onAuthSuccess');
+    onAuthSuccess();
   };
 
   return (
@@ -150,184 +172,218 @@ const SignInScreen: React.FC<SignInScreenProps> = ({
       <SafeAreaView style={styles.container}>
         <StatusBar style="dark" />
       
-      {/* Header with back button */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <MaterialIcons name="keyboard-arrow-left" size={24} color="#000" />
-          <Text style={styles.backText}>Sign in</Text>
-        </TouchableOpacity>
-        <View style={styles.headerPlaceholder} />
-      </View>
-      
-
-
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* App Title Section */}
-        <View style={styles.appTitleSection}>
-          <Text style={styles.appTitle}>Lipsum generator: Lorem Ipsum -</Text>
-          <Text style={styles.appTitle}>All the facts</Text>
+        {/* Header with back button */}
+        <View style={styles.header}>
+          <TouchableOpacity 
+            onPress={() => navigation.goBack()} 
+            style={styles.backButton}
+          >
+            <MaterialIcons name="keyboard-arrow-left" size={24} color="#000" />
+            <Text style={styles.backText}>Sign in</Text>
+          </TouchableOpacity>
+          <View style={styles.headerPlaceholder} />
         </View>
 
-        {/* Form Section */}
-        <View style={styles.formSection}>
-          {/* Email Field */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Your email address</Text>
-            <View style={styles.inputContainer}>
-              <MaterialIcons name="email" size={20} color="#999" style={styles.inputIcon} />
-              <TextInput
-                style={[styles.inputWithIcon, errors.email && styles.inputError]}
-                placeholder="Please enter your email address"
-                placeholderTextColor="#999"
-                value={email}
-                onChangeText={(text) => {
-                  setEmail(text);
-                  if (errors.email) {
-                    setErrors(prev => ({...prev, email: undefined}));
-                  }
-                }}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-            {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          {/* App Title Section */}
+          <View style={styles.appTitleSection}>
+            <Text style={styles.appTitle}>Lipsum generator: Lorem Ipsum -</Text>
+            <Text style={styles.appTitle}>All the facts</Text>
           </View>
 
-          {/* Password Field */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Your password</Text>
-            <View style={styles.inputContainer}>
-              <MaterialIcons name="lock" size={20} color="#999" style={styles.inputIcon} />
-              <TextInput
-                style={[styles.inputWithIcon, errors.password && styles.inputError]}
-                placeholder="Please enter your Password"
-                placeholderTextColor="#999"
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  if (errors.password) {
-                    setErrors(prev => ({...prev, password: undefined}));
+          {/* Form Section */}
+          <View style={styles.formSection}>
+            {/* Email Field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Your email address</Text>
+              <View style={[
+                styles.inputContainer, 
+                errors.email && styles.inputError
+              ]}>
+                <MaterialIcons name="email" size={20} color="#999" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.inputWithIcon}
+                  placeholder="Please enter your email address"
+                  placeholderTextColor="#999"
+                  value={email}
+                  onChangeText={(text) => {
+                    setEmail(text);
+                    clearError('email');
+                  }}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!loading}
+                />
+              </View>
+              {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+            </View>
+
+            {/* Password Field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Your password</Text>
+              <View style={[
+                styles.inputContainer, 
+                errors.password && styles.inputError
+              ]}>
+                <MaterialIcons name="lock" size={20} color="#999" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.inputWithIcon}
+                  placeholder="Please enter your Password"
+                  placeholderTextColor="#999"
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    clearError('password');
+                  }}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!loading}
+                />
+                <TouchableOpacity 
+                  onPress={() => setShowPassword(!showPassword)} 
+                  style={styles.eyeIcon}
+                  disabled={loading}
+                >
+                  <MaterialIcons 
+                    name={showPassword ? "visibility" : "visibility-off"} 
+                    size={20} 
+                    color="#999" 
+                  />
+                </TouchableOpacity>
+              </View>
+              {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+            </View>
+
+            {/* Forgot Password */}
+            <TouchableOpacity 
+              onPress={() => (navigation as any).navigate('ForgotPassword')} 
+              style={styles.forgotPassword}
+              disabled={loading}
+            >
+              <Text style={styles.forgotPasswordText}>Forgot password ?</Text>
+            </TouchableOpacity>
+
+            {/* Terms and Conditions */}
+            <View style={styles.termsContainer}>
+              <TouchableOpacity 
+                onPress={() => {
+                  if (!loading) {
+                    setAcceptTerms(!acceptTerms);
+                    clearError('terms');
                   }
                 }}
-                secureTextEntry={false}
-                textContentType="none"
-                autoComplete="off"
-              />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeIcon}>
-                <MaterialIcons 
-                  name={showPassword ? "visibility" : "visibility-off"} 
-                  size={20} 
-                  color="#999" 
-                />
+                disabled={loading}
+              >
+                <View style={[
+                  styles.checkbox, 
+                  acceptTerms && styles.checkboxChecked
+                ]}>
+                  {acceptTerms && <MaterialIcons name="check" size={16} color="#FFFFFF" />}
+                </View>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={() => {
+                  if (!loading) {
+                    setShowTermsPopup(true);
+                  }
+                }}
+                disabled={loading}
+              >
+                <Text style={styles.termsText}>
+                  I accept the terms and conditions of this app
+                </Text>
               </TouchableOpacity>
             </View>
-            {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
-          </View>
+            {errors.terms && <Text style={styles.errorText}>{errors.terms}</Text>}
 
-          {/* Forgot Password */}
-          <TouchableOpacity onPress={onForgotPassword} style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot password ?</Text>
-          </TouchableOpacity>
-
-          {/* Terms and Conditions */}
-          <View style={styles.termsContainer}>
-            <TouchableOpacity 
-              onPress={() => {
-                setAcceptTerms(!acceptTerms);
-                if (errors.terms) {
-                  setErrors(prev => ({...prev, terms: undefined}));
-                }
-              }}
+            {/* Sign In Button */}
+            <TouchableOpacity
+              onPress={handleSignIn}
+              style={[styles.signInButton, loading && styles.buttonDisabled]}
+              disabled={loading}
             >
-              <View style={[styles.checkbox, acceptTerms && styles.checkboxChecked]}>
-                {acceptTerms && <MaterialIcons name="check" size={16} color="#FFFFFF" />}
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => {
-              console.log('Terms text pressed');
-              setShowTermsPopup(true);
-            }}>
-              <Text style={styles.termsText}>I accept the terms and conditions of this app</Text>
+              <Text style={styles.signInButtonText}>
+                {loading ? "Signing in..." : "Sign in"}
+              </Text>
             </TouchableOpacity>
           </View>
-          {errors.terms && <Text style={styles.errorText}>{errors.terms}</Text>}
 
-          {/* Sign In Button */}
-          <Button
-            title={loading ? "Signing in..." : "Sign in"}
-            onPress={handleSignIn}
-            variant="primary"
-            style={StyleSheet.flatten([styles.signInButton, loading && styles.buttonDisabled])}
-            textStyle={styles.signInButtonText}
-            disabled={loading}
-          />
-        </View>
-
-        {/* Social Login Section */}
-        <View style={styles.socialSection}>
-          <Text style={styles.socialTitle}>Login with social media</Text>
-          
-          <View style={styles.socialButtons}>
-            <TouchableOpacity onPress={handleGoogleSignIn} style={styles.socialButton}>
-              <Image 
-                source={require('../assets/google.png')} 
-                style={styles.socialIcon}
-                resizeMode="contain"
-              />
-              <Text style={styles.socialButtonText}>Google</Text>
-            </TouchableOpacity>
+          {/* Social Login Section */}
+          <View style={styles.socialSection}>
+            <Text style={styles.socialTitle}>Login with social media</Text>
             
-            <TouchableOpacity onPress={handleAppleSignIn} style={styles.socialButton}>
-              <Image 
-                source={require('../assets/apple.png')} 
-                style={styles.socialIcon}
-                resizeMode="contain"
-              />
-              <Text style={styles.socialButtonText}>Apple</Text>
+            <View style={styles.socialButtons}>
+              <TouchableOpacity 
+                onPress={handleGoogleSignIn} 
+                style={styles.socialButton}
+                disabled={loading}
+              >
+                <Image 
+                  source={require('../assets/google.png')} 
+                  style={styles.socialIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.socialButtonText}>Google</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                onPress={handleAppleSignIn} 
+                style={styles.socialButton}
+                disabled={loading}
+              >
+                <Image 
+                  source={require('../assets/apple.png')} 
+                  style={styles.socialIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.socialButtonText}>Apple</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Sign Up Link */}
+          <View style={styles.signUpContainer}>
+            <Text style={styles.signUpText}>Don't have an account? </Text>
+            <TouchableOpacity 
+              onPress={() => (navigation as any).navigate('SignUp')}
+              disabled={loading}
+            >
+              <Text style={styles.signUpLink}>Sign up now</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
 
-        {/* Sign Up Link */}
-        <View style={styles.signUpContainer}>
-          <Text style={styles.signUpText}>Don't have an account? </Text>
-          <TouchableOpacity onPress={onSignUp}>
-            <Text style={styles.signUpLink}>Sign up now</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      <GoogleLoginTermsPopup
-        visible={showGoogleTermsPopup}
-        onContinue={handleGoogleTermsContinue}
-      />
-      
-      <GoogleLoginTermsPopup
-        visible={showAppleTermsPopup}
-        onContinue={handleAppleTermsContinue}
-        provider="apple"
-      />
-      
-      <TermsConditionsPopup
-        visible={showTermsPopup}
-        onAccept={handleTermsAccept}
-        onClose={() => setShowTermsPopup(false)}
-      />
-      
-      <SuccessPopup
-        visible={showSuccessPopup}
-        message="Login successful!"
-        onClose={() => {
-          setShowSuccessPopup(false);
-          onSignIn?.(email, password);
-        }}
-      />
-      
-      <ErrorPopup
-        visible={showErrorPopup}
-        message={errorMessage}
-        onClose={() => setShowErrorPopup(false)}
-      />
+        {/* Popup Components */}
+        <GoogleLoginTermsPopup
+          visible={showGoogleTermsPopup}
+          onContinue={handleGoogleTermsContinue}
+        />
+        
+        <GoogleLoginTermsPopup
+          visible={showAppleTermsPopup}
+          onContinue={handleAppleTermsContinue}
+          provider="apple"
+        />
+        
+        <TermsConditionsPopup
+          visible={showTermsPopup}
+          onAccept={handleTermsAccept}
+          onClose={() => setShowTermsPopup(false)}
+        />
+        
+        <SuccessPopup
+          visible={showSuccessPopup}
+          message="Login successful!"
+          onClose={handleSuccessClose}
+        />
+        
+        <ErrorPopup
+          visible={showErrorPopup}
+          message={errorMessage}
+          onClose={() => setShowErrorPopup(false)}
+        />
       </SafeAreaView>
     </SafeAreaWrapper>
   );
@@ -338,7 +394,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,11 +431,6 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     marginBottom: 4,
   },
-  // appSubtitle: {
-  //   fontSize: 16,
-  //   color: '#000',
-  //   textAlign: 'left',
-  // },
   formSection: {
     paddingHorizontal: 20,
     marginBottom: 30,
@@ -393,15 +443,6 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     color: '#01004C',
     marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
   },
   inputContainer: {
     flexDirection: 'row',
@@ -431,7 +472,6 @@ const styles = StyleSheet.create({
   forgotPasswordText: {
     color: '#01004C',
     fontSize: 14,
-    // fontStyle: 'italic',
   },
   termsContainer: {
     flexDirection: 'row',

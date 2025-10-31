@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "wiznovyapp",
-    "slug": "wiznovyapp",
+    "name": "wiznovy",
+    "slug": "wiznovy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/Wiznovy_logo.png",
-    "scheme": "wiznovyapp",
+    "scheme": "wiznovy",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "icon": "./assets/Wiznovy_logo.png"
+      "bundleIdentifier": "com.yourcompany.wiznovy"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +25,7 @@
       "icon": "./assets/applogo.png",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "wiznovy.apk"
+      "package": "com.yourcompany.wiznovy"
     },
     "web": {
       "output": "static",
@@ -36,8 +36,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "f5005295-dbb6-47de-a059-f4cc70339b1f"
+        "projectId": "51cf2d12-fc5f-4db2-b773-70eda7606316"
       }
-    }
+    },
+    "owner": "aritra1189"
   }
 }

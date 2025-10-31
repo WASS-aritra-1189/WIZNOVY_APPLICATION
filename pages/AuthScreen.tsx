@@ -3,31 +3,24 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   Dimensions,
   Image,
-  TouchableOpacity,
   ScrollView,
   BackHandler,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Button from '../components/Button';
+import SafeAreaWrapper from '../components/SafeAreaWrapper';
 
 const { width, height } = Dimensions.get('window');
 
-interface AuthScreenProps {
-  onSignIn?: () => void;
-  onSignUp?: () => void;
-  onBack?: () => void;
-}
-
-const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) => {
+const AuthScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   useFocusEffect(
     React.useCallback(() => {
       const onBackPress = () => {
-        return true; // Prevent default back action
+        return true; 
       };
 
       const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
@@ -37,17 +30,16 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) =
   );
 
   const handleSignIn = () => {
-    console.log('Sign In pressed');
-    onSignIn?.();
+    navigation.navigate('SignIn');
   };
 
   const handleSignUp = () => {
-    console.log('Sign Up pressed');
-    onSignUp?.();
+    navigation.navigate('SignUp');
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaWrapper>
+      <View style={styles.container}>
       <StatusBar style="light" />
       
 
@@ -55,9 +47,9 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) =
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
         <View style={styles.headerSection}>
-          {/* Top row with two half-width containers */}
+          
           <View style={styles.topRow}>
-            {/* Left half - single image */}
+            
             <View style={styles.leftHalf}>
               <Image 
                 source={require('../assets/signinup_top_right.png')}
@@ -66,7 +58,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) =
               />
             </View>
             
-            {/* Right half - two vertically stacked images */}
+            
             <View style={styles.rightHalf}>
               <View style={styles.topRightImage}>
                 <Image 
@@ -85,7 +77,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) =
             </View>
           </View>
           
-          {/* Bottom full width image */}
+          
           <View style={styles.fullWidthImage}>
             <Image 
               source={require('../assets/main.png')}
@@ -118,7 +110,8 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onSignIn, onSignUp, onBack }) =
         </View>
       </View>
       </ScrollView>
-    </SafeAreaView>
+      </View>
+    </SafeAreaWrapper>
   );
 };
 

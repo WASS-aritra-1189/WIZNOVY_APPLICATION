@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TextInput,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import Button from '../components/Button';
@@ -63,6 +63,7 @@ const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({
         setShowErrorPopup(true);
       }
     } catch (error) {
+      console.error('Reset password error:', error);
       setErrorMessage('Something went wrong. Please try again.');
       setShowErrorPopup(true);
     } finally {

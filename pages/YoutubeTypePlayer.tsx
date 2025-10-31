@@ -8,17 +8,18 @@ import {
   ActivityIndicator,
   Animated,
   PanResponder,
-  SafeAreaView,
 } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import * as ScreenOrientation from "expo-screen-orientation";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 export default function YouTubeStylePlayer() {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const videoRef = useRef<Video>(null);
   const [status, setStatus] = useState<any>({});
   const [isMuted, setIsMuted] = useState(false);
@@ -51,11 +52,13 @@ export default function YouTubeStylePlayer() {
       
       return () => {
         // Cleanup when screen loses focus
-        try {
-          ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
-        } catch (error) {
-          console.log('Failed to reset orientation on unfocus');
-        }
+        (async () => {
+          try {
+            await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+          } catch (error) {
+            console.error('Failed to reset orientation on unfocus:', error);
+          }
+        })();
       };
     }, [])
   );
@@ -162,13 +165,13 @@ export default function YouTubeStylePlayer() {
         let newPos = Math.max(0, Math.min(barWidth, gesture.dx + currentWidth));
         setDragPosition(newPos);
       },
-      onPanResponderRelease: async (_, gesture) => {
+      onPanResponderRelease: (_, gesture) => {
         const barWidth = dimensions.width - 180;
         const currentWidth = dragging ? dragPosition : getProgressWidth();
         const progress = Math.max(0, Math.min(1, currentWidth / barWidth));
         const newTime = progress * (status.durationMillis || 0);
         if (videoRef.current) {
-          await videoRef.current.setPositionAsync(newTime);
+          videoRef.current.setPositionAsync(newTime);
         }
         setDragging(false);
         setDragPosition(0);
@@ -197,14 +200,19 @@ export default function YouTubeStylePlayer() {
         await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
       }
     } catch (error) {
-      console.log('Orientation toggle failed:', error);
+      console.error('Orientation toggle failed:', error);
     }
+  };
+
+  const getPlayIconName = () => {
+    if (status.didJustFinish) return "refresh";
+    return status.isPlaying ? "pause" : "play";
   };
 
   const progressWidth = getProgressWidth();
 
   return (
-    <SafeAreaView style={[styles.safeArea, isFullscreen && styles.fullscreenContainer]}>
+    <View style={[styles.safeArea, isFullscreen && styles.fullscreenContainer, { paddingTop: isFullscreen ? 0 : insets.top }]}>
       <StatusBar style="light" hidden={isFullscreen || !showControls} />
       <TouchableOpacity
         activeOpacity={1}
@@ -249,7 +257,7 @@ export default function YouTubeStylePlayer() {
                   try {
                     await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
                   } catch (error) {
-                    console.log('Failed to reset orientation');
+                    console.error('Failed to reset orientation:', error);
                   }
                 }, 100);
               }}
@@ -270,7 +278,7 @@ export default function YouTubeStylePlayer() {
                     try {
                       await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
                     } catch (error) {
-                      console.log('Failed to reset orientation');
+                      console.error('Failed to reset orientation:', error);
                     }
                   }, 100);
                 }}
@@ -296,15 +304,13 @@ export default function YouTubeStylePlayer() {
             <TouchableOpacity onPress={skipBackward}>
               <Ionicons name="play-back" size={40} color="#fff" />
             </TouchableOpacity>
-
             <TouchableOpacity onPress={status.didJustFinish ? replayVideo : togglePlayPause}>
               <Ionicons
-                name={status.didJustFinish ? "refresh" : (status.isPlaying ? "pause" : "play")}
+                name={getPlayIconName()}
                 size={50}
                 color="#fff"
               />
             </TouchableOpacity>
-
             <TouchableOpacity onPress={skipForward}>
               <Ionicons name="play-forward" size={40} color="#fff" />
             </TouchableOpacity>
@@ -353,7 +359,7 @@ export default function YouTubeStylePlayer() {
         </Animated.View>
       )}
       </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 }
 

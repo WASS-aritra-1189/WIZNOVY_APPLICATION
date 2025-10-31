@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import InfoCard from '../components/InfoCard';
@@ -18,6 +18,7 @@ interface MyCourseProps {
 
 const MyCourse: React.FC<MyCourseProps> = ({ navigation }) => {
   const [showCourses, setShowCourses] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const handleGoBack = () => {
     navigation.goBack();
@@ -46,11 +47,11 @@ const MyCourse: React.FC<MyCourseProps> = ({ navigation }) => {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
       
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#ffffffff" />
           <Text style={styles.backText}>My Courses</Text>
@@ -60,16 +61,7 @@ const MyCourse: React.FC<MyCourseProps> = ({ navigation }) => {
 
       {/* Content */}
       <View style={[styles.content, showCourses && styles.contentWithCourses]}>
-        {!showCourses ? (
-          <InfoCard
-            image={require('../assets/gotodashboard.png')}
-            title="No Course Found!"
-            description="Please read the terms carefully before accepting. Review the permissions requested by the app."
-            buttonTitle="Show coursers"
-            onButtonPress={handleShowCourses}
-            buttonColor="#16423C"
-          />
-        ) : (
+        {showCourses ? (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
             {courses.map((course) => (
               <TouchableOpacity key={course.id} style={styles.courseWrapper} onPress={() => navigation.navigate('CourseDetails', { course })} activeOpacity={1}>
@@ -86,9 +78,18 @@ const MyCourse: React.FC<MyCourseProps> = ({ navigation }) => {
               </TouchableOpacity>
             ))}
           </ScrollView>
+        ) : (
+          <InfoCard
+            image={require('../assets/gotodashboard.png')}
+            title="No Course Found!"
+            description="Please read the terms carefully before accepting. Review the permissions requested by the app."
+            buttonTitle="Show coursers"
+            onButtonPress={handleShowCourses}
+            buttonColor="#16423C"
+          />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -102,7 +103,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#E5E5E5',

@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   TextInput,
   TouchableOpacity,
@@ -11,16 +10,17 @@ import {
   Image,
   Animated,
   ActivityIndicator,
+  FlatList,
 } from 'react-native';
-// import Navbar from '../components/Navbar';
+
 import TopSubjects from '../components/home/TopSubjects';
 import TutorRecommendation from '../components/home/TutorRecommendation';
 import AiChatBanner from '../components/home/AiChatBanner';
 import PopularCourses from '../components/home/PopularCourses';
 import Categories from '../components/home/Categories';
 import FilterMenu from '../components/FilterMenu';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
-import { performGlobalSearch } from '../services/searchService';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { performGlobalSearch, getSearchSuggestions } from '../services/searchService';
 
 interface SearchPageProps {
   onBack: () => void;
@@ -28,14 +28,31 @@ interface SearchPageProps {
   userName?: string;
 }
 
-const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', userName = 'User' }) => {
+const SearchPage: React.FC<SearchPageProps> = () => {
   const [searchText, setSearchText] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [filterVisible, setFilterVisible] = useState(false);
-  const filterSlideAnim = useState(new Animated.Value(320))[0];
+  const [filterSlideAnim] = useState(new Animated.Value(320));
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const insets = useSafeAreaInsets();
+
+  // Debounced suggestions fetching
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (searchText.trim().length > 0) {
+        fetchSuggestions(searchText.trim());
+      } else {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(debounceTimer);
+  }, [searchText]);
 
   const handleGlobalSearch = async (keyword: string) => {
     if (!keyword.trim()) return;
@@ -51,8 +68,12 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
         const allResults = [
           ...(data.tutors?.result || []).map((item: any) => ({ ...item, type: 'Tutor' })),
           ...(data.courses?.result || []).map((item: any) => ({ ...item, type: 'Course' })),
-          ...(data.books?.result || []).map((item: any) => ({ ...item, type: 'Book' }))
+          ...(data.books?.result || []).map((item: any) => ({ ...item, type: 'Book' })),
+          ...(data.subjects?.result || []).map((item: any) => ({ ...item, type: 'Subject' }))
         ];
+        
+        console.log('🔍 Search Debug - All Results:', allResults);
+        console.log('🔍 Search Debug - Subjects:', data.subjects);
         setSearchResults(allResults);
       } else {
         console.error('Search failed:', result.message);
@@ -66,15 +87,43 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
     }
   };
 
+  const fetchSuggestions = async (keyword: string) => {
+    if (keyword.trim().length > 0) {
+      try {
+        const response = await getSearchSuggestions(keyword.trim());
+        if (response.success) {
+          setSuggestions(response.data);
+          setShowSuggestions(true);
+        }
+      } catch (error) {
+        console.error('Error fetching suggestions:', error);
+      }
+    } else {
+      setSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
   const handleSearch = (text: string) => {
     setSearchText(text);
+    
     if (text.length > 0) {
-      setIsSearching(true);
-      handleGlobalSearch(text);
+      // Only fetch suggestions, don't trigger full search immediately
+      fetchSuggestions(text);
     } else {
       setIsSearching(false);
       setSearchResults([]);
+      setSuggestions([]);
+      setShowSuggestions(false);
     }
+  };
+
+  const handleSuggestionSelect = (suggestion: any) => {
+    const searchTerm = suggestion.name || suggestion.title;
+    setSearchText(searchTerm);
+    setShowSuggestions(false);
+    setIsSearching(true);
+    handleGlobalSearch(searchTerm);
   };
 
   const handleVoiceSearch = () => {
@@ -98,11 +147,17 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
       handleSearch(randomQuery);
     }, 2000);
     
-    // Cleanup function
+   
     return () => clearTimeout(timeout);
   };
 
   const openFilter = () => {
+   
+    if (!searchText.trim()) {
+      alert('Please enter a search term first before applying filters');
+      return;
+    }
+    
     setFilterVisible(true);
     filterSlideAnim.setValue(320);
     Animated.timing(filterSlideAnim, {
@@ -122,12 +177,184 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
     });
   };
 
+  const mainContent = (() => {
+    if (isRecording) {
+      return (
+        <View style={styles.recordingContainer}>
+          <Text style={styles.recordingText}>🎤 Listening...</Text>
+          <Text style={styles.recordingSubtext}>Speak now</Text>
+        </View>
+      );
+    }
+
+    if (isSearching && searchText.length > 0) {
+      if (isLoading) {
+        return (
+          <View style={styles.searchResultsContainer}>
+            <Text style={styles.searchResultsTitle}>Search Results ({searchResults.length})</Text>
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#16423C" />
+              <Text style={styles.loadingText}>Searching...</Text>
+            </View>
+          </View>
+        );
+      }
+
+      if (searchResults.length > 0) {
+        return (
+          <View style={styles.searchResultsContainer}>
+            <Text style={styles.searchResultsTitle}>Search Results ({searchResults.length})</Text>
+            <View>
+              {/* Tutors */}
+              {searchResults.filter(r => r.type === 'Tutor').map((result) => (
+                <TouchableOpacity key={`tutor-${result.id || result.name || Math.random()}`} style={styles.tutorCard}>
+                  <View style={styles.tutorContent}>
+                    <View style={styles.tutorImageContainer}>
+                      <Image 
+                        source={require('../assets/tutor.png')} 
+                        style={styles.tutorImage}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.onlineDot} />
+                    </View>
+                    <View style={styles.tutorInfo}>
+                      <Text style={styles.tutorName}>{result.name || 'Unknown Tutor'}</Text>
+                      <Text style={styles.tutorSubject}>Specialized in: {result.subject?.name || 'General'}</Text>
+                      <View style={styles.ratingSessionRow}>
+                        <View style={styles.sessionContainer}>
+                          <Image source={require('../assets/dollar.png')} style={styles.dollarIcon} />
+                          <Text style={styles.sessionText}>${result.hourlyRate}/hr</Text>
+                        </View>
+                        <View style={styles.ratingContainer}>
+                          {(() => {
+                            const rating = Number.parseFloat(result.averageRating || '0');
+                            const displayRating = rating > 0 ? rating.toFixed(1) : '4.5';
+                            return <Text style={styles.ratingText}>★{displayRating}</Text>;
+                          })()}
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+              
+              {/* Courses in 2-column grid */}
+              <View style={styles.coursesGrid}>
+                {searchResults.filter(r => r.type === 'Course').map((result) => (
+                  <TouchableOpacity key={`course-${result.id || result.name || Math.random()}`} style={styles.courseCard}>
+                    <View style={styles.courseImageContainer}>
+                      <Image 
+                        source={require('../assets/courses.png')} 
+                        style={styles.courseImage}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <View style={styles.courseInfo}>
+                      <Text style={styles.courseTitle}>{result.name}</Text>
+                      <Text style={styles.courseSubtitle}>{result.totalLectures} Lectures</Text>
+                      <View style={styles.detailsRow}>
+                        <View style={styles.detailItemContainer}>
+                          <View style={styles.durationContainer}>
+                            <Image source={require('../assets/clock.png')} style={styles.clockIcon} />
+                            <Text style={styles.durationText}>{result.totalDuration}</Text>
+                          </View>
+                        </View>
+                        <View style={styles.detailItemContainer}>
+                          <View style={styles.priceContainer}>
+                            <Image source={require('../assets/dollarforcourse.png')} style={styles.dollarCourseIcon} />
+                            <Text style={styles.priceText}>${result.discountPrice || result.price}</Text>
+                          </View>
+                        </View>
+                      </View>
+                      <View style={styles.ratingRow}>
+                        <View style={styles.ratingItemContainer}>
+                          <View style={styles.courseRatingContainer}>
+                            <Image source={require('../assets/imageforratingincoursecard.png')} style={styles.ratingIcon} />
+                            {(() => {
+                              const rating = Number.parseFloat(result.averageRating || '0');
+                              const displayRating = rating > 0 ? rating.toFixed(1) : '4.5';
+                              return <Text style={styles.courseRatingText}>{displayRating}</Text>;
+                            })()}
+                          </View>
+                        </View>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              
+              {/* Books */}
+              {searchResults.filter(r => r.type === 'Book').map((result) => (
+                <TouchableOpacity key={`book-${result.id || result.name || result.title || Math.random()}`} style={styles.bookCard}>
+                  <View style={styles.bookContent}>
+                    <View style={styles.bookImageContainer}>
+                      <Image 
+                        source={require('../assets/book.png')} 
+                        style={styles.bookImage}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <View style={styles.bookInfo}>
+                      <Text style={styles.bookTitle}>{result.name || result.title || 'Unknown Book'}</Text>
+                      <Text style={styles.bookSubtitle}>{result.author || 'Unknown Author'}</Text>
+                      <Text style={styles.bookDescription}>{result.description || 'Book description'}</Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+              
+              {/* Subjects */}
+              {searchResults.filter(r => r.type === 'Subject').map((result) => {
+                console.log('🔍 Rendering Subject:', result);
+                return (
+                  <TouchableOpacity key={`subject-${result.id || Math.random()}`} style={styles.subjectCard}>
+                    <View style={styles.subjectContent}>
+                      <View style={styles.subjectIconContainer}>
+                        <Image 
+                          source={require('../assets/book.png')} 
+                          style={styles.subjectIcon}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <View style={styles.subjectInfo}>
+                        <Text style={styles.subjectTitle}>{result.name}</Text>
+                        <Text style={styles.subjectStatus}>Status: {result.status}</Text>
+                        <Text style={styles.subjectDate}>Created: {new Date(result.createdAt).toLocaleDateString()}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        );
+      }
+
+      return (
+        <View style={styles.searchResultsContainer}>
+          <Text style={styles.searchResultsTitle}>Search Results ({searchResults.length})</Text>
+          <Text style={styles.noResultsText}>No results found for "{searchText}"</Text>
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <TopSubjects />
+        <TutorRecommendation />
+        <AiChatBanner />
+        <PopularCourses />
+        <Categories />
+      </>
+    );
+  })();
+
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#16423C" />
       
       {/* Filter Section */}
-      <View style={styles.filterSection}>
+      <View style={[styles.filterSection, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity style={styles.filterButton} onPress={openFilter}>
           <View style={styles.filterIcon}>
             <View style={[styles.filterLine, { width: '100%', alignSelf: 'center' }]} />
@@ -152,6 +379,14 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
             placeholder="Search courses, tutors, subjects..."
             value={searchText}
             onChangeText={handleSearch}
+            onSubmitEditing={() => {
+              if (searchText.trim()) {
+                setShowSuggestions(false);
+                setIsSearching(true);
+                handleGlobalSearch(searchText.trim());
+              }
+            }}
+            returnKeyType="search"
             autoFocus={true}
           />
           <TouchableOpacity style={styles.voiceButton} onPress={handleVoiceSearch}>
@@ -163,131 +398,39 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
           </TouchableOpacity>
         </View>
       </View>
+      
+      {/* Suggestions Dropdown - Moved outside */}
+      {showSuggestions && suggestions.length > 0 && (
+        <View style={styles.suggestionsContainer}>
+          <FlatList
+            data={suggestions}
+            keyExtractor={(item, index) => `suggestion-${item.id}-${item.type}-${index}`}
+            renderItem={({ item: suggestion }) => (
+              <TouchableOpacity
+                style={styles.suggestionItem}
+                onPress={() => handleSuggestionSelect(suggestion)}
+              >
+                <Image 
+                  source={require('../assets/search.png')} 
+                  style={styles.suggestionIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.suggestionText}>{suggestion.name || suggestion.title}</Text>
+                {suggestion.type && <Text style={styles.suggestionType}>{suggestion.type}</Text>}
+              </TouchableOpacity>
+            )}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={true}
+            scrollEnabled={true}
+          />
+        </View>
+      )}
 
       {/* Main Content */}
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {isRecording ? (
-          <View style={styles.recordingContainer}>
-            <Text style={styles.recordingText}>🎤 Listening...</Text>
-            <Text style={styles.recordingSubtext}>Speak now</Text>
-          </View>
-        ) : isSearching && searchText.length > 0 ? (
-          <View style={styles.searchResultsContainer}>
-            <Text style={styles.searchResultsTitle}>Search Results ({searchResults.length})</Text>
-            {isLoading ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#16423C" />
-                <Text style={styles.loadingText}>Searching...</Text>
-              </View>
-            ) : searchResults.length > 0 ? (
-              <View>
-                {/* Tutors */}
-                {searchResults.filter(r => r.type === 'Tutor').map((result, index) => (
-                  <TouchableOpacity key={`tutor-${index}`} style={styles.tutorCard}>
-                    <View style={styles.tutorContent}>
-                      <View style={styles.tutorImageContainer}>
-                        <Image 
-                          source={require('../assets/tutor.png')} 
-                          style={styles.tutorImage}
-                          resizeMode="cover"
-                        />
-                        <View style={styles.onlineDot} />
-                      </View>
-                      <View style={styles.tutorInfo}>
-                        <Text style={styles.tutorName}>{result.name || 'Unknown Tutor'}</Text>
-                        <Text style={styles.tutorSubject}>Specialized in: {result.subject?.name || 'General'}</Text>
-                        <View style={styles.ratingSessionRow}>
-                          <View style={styles.sessionContainer}>
-                            <Image source={require('../assets/dollar.png')} style={styles.dollarIcon} />
-                            <Text style={styles.sessionText}>${result.hourlyRate}/hr</Text>
-                          </View>
-                          <View style={styles.ratingContainer}>
-                            <Text style={styles.ratingText}>★{parseFloat(result.averageRating || '0') > 0 ? parseFloat(result.averageRating).toFixed(1) : '4.5'}</Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-                
-                {/* Courses in 2-column grid */}
-                <View style={styles.coursesGrid}>
-                  {searchResults.filter(r => r.type === 'Course').map((result, index) => (
-                    <TouchableOpacity key={`course-${index}`} style={styles.courseCard}>
-                      <View style={styles.courseImageContainer}>
-                        <Image 
-                          source={require('../assets/courses.png')} 
-                          style={styles.courseImage}
-                          resizeMode="cover"
-                        />
-                      </View>
-                      <View style={styles.courseInfo}>
-                        <Text style={styles.courseTitle}>{result.name}</Text>
-                        <Text style={styles.courseSubtitle}>{result.totalLectures} Lectures</Text>
-                        <View style={styles.detailsRow}>
-                          <View style={styles.detailItemContainer}>
-                            <View style={styles.durationContainer}>
-                              <Image source={require('../assets/clock.png')} style={styles.clockIcon} />
-                              <Text style={styles.durationText}>{result.totalDuration}</Text>
-                            </View>
-                          </View>
-                          <View style={styles.detailItemContainer}>
-                            <View style={styles.priceContainer}>
-                              <Image source={require('../assets/dollarforcourse.png')} style={styles.dollarCourseIcon} />
-                              <Text style={styles.priceText}>${result.discountPrice || result.price}</Text>
-                            </View>
-                          </View>
-                        </View>
-                        <View style={styles.ratingRow}>
-                          <View style={styles.ratingItemContainer}>
-                            <View style={styles.courseRatingContainer}>
-                              <Image source={require('../assets/imageforratingincoursecard.png')} style={styles.ratingIcon} />
-                              <Text style={styles.courseRatingText}>{parseFloat(result.averageRating || '0') > 0 ? parseFloat(result.averageRating).toFixed(1) : '4.5'}</Text>
-                            </View>
-                          </View>
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                
-                {/* Books */}
-                {searchResults.filter(r => r.type === 'Book').map((result, index) => (
-                  <TouchableOpacity key={`book-${index}`} style={styles.bookCard}>
-                    <View style={styles.bookContent}>
-                      <View style={styles.bookImageContainer}>
-                        <Image 
-                          source={require('../assets/book.png')} 
-                          style={styles.bookImage}
-                          resizeMode="cover"
-                        />
-                      </View>
-                      <View style={styles.bookInfo}>
-                        <Text style={styles.bookTitle}>{result.name || result.title || 'Unknown Book'}</Text>
-                        <Text style={styles.bookSubtitle}>{result.author || 'Unknown Author'}</Text>
-                        <Text style={styles.bookDescription}>{result.description || 'Book description'}</Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ) : (
-              <Text style={styles.noResultsText}>No results found for "{searchText}"</Text>
-            )}
-          </View>
-        ) : (
-          <>
-            <TopSubjects />
-            <TutorRecommendation />
-            <AiChatBanner />
-            <PopularCourses />
-            <Categories />
-          </>
-        )}
+        {mainContent}
         <View style={styles.spacer} />
       </ScrollView>
-      
-
       
       <FilterMenu 
         visible={filterVisible}
@@ -299,16 +442,22 @@ const SearchPage: React.FC<SearchPageProps> = ({ onBack, userGender = 'Male', us
           const allResults = [
             ...(data.tutors?.result || []).map((item: any) => ({ ...item, type: 'Tutor' })),
             ...(data.courses?.result || []).map((item: any) => ({ ...item, type: 'Course' })),
-            ...(data.books?.result || []).map((item: any) => ({ ...item, type: 'Book' }))
+            ...(data.books?.result || []).map((item: any) => ({ ...item, type: 'Book' })),
+            ...(data.subjects?.result || []).map((item: any) => ({ ...item, type: 'Subject' }))
           ];
           setSearchResults(allResults);
           setIsSearching(true);
-          setSearchText('Filtered Results');
+         
         }}
+        searchKeyword={searchText} // ✅ This is the fix - pass the current search text
       />
-    </SafeAreaView>
+    </View>
   );
 };
+
+
+
+
 
 const styles = StyleSheet.create({
   container: {
@@ -318,7 +467,6 @@ const styles = StyleSheet.create({
   filterSection: {
     backgroundColor: '#16423C',
     paddingHorizontal: 20,
-    paddingTop: 40,
     paddingBottom: 15,
     alignItems: 'flex-end',
   },
@@ -326,6 +474,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     backgroundColor: '#FFFFFF',
+    position: 'relative',
+    zIndex: 1000,
   },
   searchInputContainer: {
     flexDirection: 'row',
@@ -680,6 +830,95 @@ const styles = StyleSheet.create({
   bookDescription: {
     fontSize: 12,
     color: '#666',
+  },
+  subjectCard: {
+    backgroundColor: '#F8F9FA',
+    borderRadius: 12,
+    padding: 15,
+    marginBottom: 15,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    borderColor: '#E0E0E0',
+    borderWidth: 1,
+  },
+  subjectContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  subjectIconContainer: {
+    marginRight: 12,
+    backgroundColor: '#16423C',
+    borderRadius: 25,
+    padding: 8,
+  },
+  subjectIcon: {
+    width: 30,
+    height: 30,
+    tintColor: '#FFFFFF',
+  },
+  subjectInfo: {
+    flex: 1,
+  },
+  subjectTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#16423C',
+    marginBottom: 4,
+  },
+  subjectStatus: {
+    fontSize: 12,
+    color: '#28A745',
+    marginBottom: 2,
+  },
+  subjectDate: {
+    fontSize: 12,
+    color: '#666',
+  },
+  suggestionsContainer: {
+    position: 'absolute',
+    top: 155,
+    left: 20,
+    right: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    height: 200,
+    zIndex: 1001,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  suggestionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  suggestionIcon: {
+    width: 16,
+    height: 16,
+    marginRight: 10,
+  },
+  suggestionText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#333',
+  },
+  suggestionType: {
+    fontSize: 12,
+    color: '#666',
+    backgroundColor: '#F0F0F0',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
   },
 });
 

@@ -1,26 +1,22 @@
-import React, { useState, useRef, useEffect } from 'react';
+import type { DrawerNavigationProp } from '@react-navigation/drawer';
+import { useNavigation } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  StyleSheet,
-  SafeAreaView,
+  Dimensions,
   Image,
   ScrollView,
-  TouchableOpacity,
-  Dimensions,
+  StyleSheet,
+  View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { useNavigation } from '@react-navigation/native';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AiChatBanner from '../components/home/AiChatBanner';
+import Categories from '../components/home/Categories';
 import Navbar from '../components/home/Navbar';
+import PopularCourses from '../components/home/PopularCourses';
 import QuickOfferings from '../components/home/QuickOfferings';
 import TopSubjects from '../components/home/TopSubjects';
 import TutorRecommendation from '../components/home/TutorRecommendation';
-import AiChatBanner from '../components/home/AiChatBanner';
-import PopularCourses from '../components/home/PopularCourses';
-import Categories from '../components/home/Categories';
-import FilterMenu from '../components/FilterMenu';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
+
 
 
 interface HomePageProps {
@@ -30,17 +26,14 @@ interface HomePageProps {
 
 const HomePage: React.FC<HomePageProps> = ({ userGender = 'Male', userName = 'User' }) => {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
-  const [showFilterMenu, setShowFilterMenu] = useState(false);
-  const [appliedFilters, setAppliedFilters] = useState<any>(null);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const insets = useSafeAreaInsets();
+ 
   const scrollViewRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   
   const bannerImages = [
-    require('../assets/mainbanner.jpg'),
-    require('../assets/mainbanner.jpg'),
-    require('../assets/mainbanner.jpg'),
+    { id: 'banner-1', src: require('../assets/mainbanner.jpg') },
+    { id: 'banner-2', src: require('../assets/mainbanner.jpg') },
+    { id: 'banner-3', src: require('../assets/mainbanner.jpg') },
   ];
   
   const { width } = Dimensions.get('window');
@@ -61,16 +54,13 @@ const HomePage: React.FC<HomePageProps> = ({ userGender = 'Male', userName = 'Us
     return () => clearInterval(interval);
   }, [imageWidth, bannerImages.length]);
 
-  const handleApplyFilters = (filters: any) => {
-    setAppliedFilters(filters);
-    console.log('Applied filters:', filters);
-  };
+ 
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#16423C" />
       
-      <Navbar userGender={userGender} userName={userName} navigation={navigation} onMenuToggle={setIsMenuOpen} />
+      <Navbar userGender={userGender} userName={userName} navigation={navigation} />
 
       {/* Main Content */}
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -86,19 +76,19 @@ const HomePage: React.FC<HomePageProps> = ({ userGender = 'Male', userName = 'Us
               setCurrentIndex(newIndex);
             }}
           >
-            {bannerImages.map((image, index) => (
+            {bannerImages.map((item) => (
               <Image 
-                key={index}
-                source={image} 
+                key={item.id}
+                source={item.src} 
                 style={[styles.bannerImage, { width: imageWidth }]}
                 resizeMode="cover"
               />
             ))}
           </ScrollView>
           <View style={styles.pagination}>
-            {bannerImages.map((_, index) => (
+            {bannerImages.map((item, index) => (
               <View
-                key={index}
+                key={item.id}
                 style={[
                   styles.paginationDot,
                   currentIndex === index && styles.paginationDotActive
@@ -122,9 +112,7 @@ const HomePage: React.FC<HomePageProps> = ({ userGender = 'Male', userName = 'Us
         
         <View style={styles.spacer} />
       </ScrollView>
-      
-
-    </SafeAreaView>
+    </View>
   );
 };
 

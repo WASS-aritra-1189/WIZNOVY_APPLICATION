@@ -3,13 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   TouchableOpacity,
   Image,
   ScrollView,
-  Alert,
+  
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSelector } from 'react-redux';
 import GradientBanner from '../components/GradientBanner';
@@ -19,7 +19,8 @@ import TermsConditionsPopup from '../components/TermsConditionsPopup';
 import LogoutConfirmationPopup from '../components/LogoutConfirmationPopup';
 import SuccessPopup from '../components/SuccessPopup';
 import ErrorPopup from '../components/ErrorPopup';
-import SafeAreaWrapper from '../components/SafeAreaWrapper';
+import EditProfile from '../components/EditProfile';
+
 import { logoutUser } from '../services/authService';
 import { removeToken } from '../services/storage';
 import { RootState } from '../store/store';
@@ -57,8 +58,10 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   const [showLogoutPopup, setShowLogoutPopup] = React.useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = React.useState(false);
   const [showErrorPopup, setShowErrorPopup] = React.useState(false);
+  const [showEditProfile, setShowEditProfile] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState('');
   const { profile, loading } = useSelector((state: RootState) => state.user);
+  const insets = useSafeAreaInsets();
   
   const displayName = useMemo(() => {
     return loading ? 'Loading...' : (profile?.userDetail?.name?.trim() || userName);
@@ -90,8 +93,9 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         setErrorMessage(result.message);
         setShowErrorPopup(true);
       }
-    } catch (error) {
-      setErrorMessage('Something went wrong. Please try again.');
+    } catch (error: any) {
+      console.error('Logout failed:', error);
+      setErrorMessage(error?.message || 'Something went wrong. Please try again.');
       setShowErrorPopup(true);
     }
   };
@@ -101,11 +105,11 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#16423C" />
       
       {/* Header with back button */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity onPress={onBack} style={styles.backButton}>
           <MaterialIcons name="keyboard-arrow-left" size={24} color="#FFFFFF" />
           <Text style={styles.backText}>My Profile</Text>
@@ -117,7 +121,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         {/* Main Profile Container */}
         <View style={styles.profileContainer}>
           {/* Edit Button */}
-          <TouchableOpacity onPress={onEdit} style={styles.editButton}>
+          <TouchableOpacity onPress={() => setShowEditProfile(true)} style={styles.editButton}>
             <Image 
               source={require('../assets/edit.png')} 
               style={styles.pencilIcon}
@@ -178,6 +182,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
           <ProfileCard 
             iconSource={require('../assets/hours spent.png')}
             text="Hours Spent"
+            onPress={() => navigation?.navigate('HoursSpent')}
           />
           <ProfileCard 
             iconSource={require('../assets/progressnew.png')}
@@ -245,7 +250,22 @@ const ProfilePage: React.FC<ProfilePageProps> = ({
         message={errorMessage}
         onClose={() => setShowErrorPopup(false)}
       />
-    </SafeAreaView>
+      
+      <EditProfile
+        visible={showEditProfile}
+        onClose={() => setShowEditProfile(false)}
+        onUpdate={() => {
+          // Force component re-render by closing and potentially refreshing
+          setShowEditProfile(false);
+          // You may need to dispatch an action to refresh profile data
+          // or the parent component should refetch profile data
+          if (navigation) {
+            // Navigate to the Profile tab to refresh the screen
+            navigation.navigate('MainTabs', { screen: 'Profile' });
+          }
+        }}
+      />
+    </View>
   );
 };
 
@@ -262,7 +282,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 50,
     paddingBottom: 15,
     backgroundColor: '#16423C',
   },

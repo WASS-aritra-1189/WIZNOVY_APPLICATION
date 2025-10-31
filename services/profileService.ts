@@ -127,3 +127,69 @@ export const getUserProfile = async (): Promise<ProfileResponse> => {
     };
   }
 };
+
+export const updateUserProfile = async (profileData: any): Promise<ProfileResponse> => {
+  try {
+    const token = await getToken();
+    const response = await fetch(`${API_BASE_URL}/user-details/update`, {
+      method: 'PATCH',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(profileData),
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return {
+        success: true,
+        message: 'Profile updated successfully',
+        data: data,
+      };
+    } else {
+      return {
+        success: false,
+        message: data.message || 'Failed to update profile',
+      };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      message: `Network error: ${error}`,
+    };
+  }
+};
+
+export const getCountries = async (limit: number = 50, offset: number = 0): Promise<ProfileResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/country/all?limit=${limit}&offset=${offset}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      return {
+        success: true,
+        message: 'Countries fetched successfully',
+        data: data.result || data,
+      };
+    } else {
+      return {
+        success: false,
+        message: data.message || 'Failed to fetch countries',
+      };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      message: `Network error: ${error}`,
+    };
+  }
+};
